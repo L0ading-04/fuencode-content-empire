@@ -23,6 +23,8 @@ export type TaskStatus = "queued" | "running" | "needs_human" | "done" | "failed
 export interface AgentTask {
   id: string;
   accountId: string;
+  agentId: string | null;
+  error: string | null;
   role: AgentRole;
   title: string;
   status: TaskStatus;
@@ -59,3 +61,34 @@ export interface AccountInput {
 export const emptyAccountInput = (): AccountInput => ({
   name: "", handle: "", platform: "instagram", niche: "", language: "es", audience: "", strategy: "", status: "draft",
 });
+
+export interface Agent {
+  id: string;
+  accountId: string | null;
+  role: string;
+  name: string;
+  model: string;
+  active: boolean;
+  budgetDailyUsd: number;
+  budgetMonthlyUsd: number;
+  notes: { at: string; note: string }[];
+}
+
+export interface AgentMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  costUsd: number;
+  createdAt: string;
+}
+
+export interface AgentReply {
+  reply: string;
+  costUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+  model: string;
+  actions: string[];
+}
+
+export interface AgentSpend { todayUsd: number; monthUsd: number }

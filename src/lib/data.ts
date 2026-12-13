@@ -1,5 +1,6 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, AgentTask, Publication } from "./types";
+import type { Account, AccountInput, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Publication } from "./types";
+import { AGENT_DEFAULT_MODEL } from "./models";
 
 // Capa de datos única. Sin Supabase configurado devuelve listas vacías y la
 // interfaz muestra estados vacíos. NUNCA devolver datos inventados.
@@ -92,7 +93,7 @@ export async function listAgentTasks(): Promise<AgentTask[]> {
   const { data, error } = await supabase.from("agent_tasks").select("*").order("created_at", { ascending: false }).limit(200);
   fail(error);
   return (data ?? []).map((r) => ({
-    id: r.id, accountId: r.account_id, role: r.role, title: r.title, status: r.status,
+    id: r.id, accountId: r.account_id, agentId: r.agent_id, error: r.error, role: r.role, title: r.title, status: r.status,
     startedAt: r.started_at, finishedAt: r.finished_at, costUsd: Number(r.cost_usd),
   }));
 }
@@ -105,4 +106,83 @@ export async function listPublications(): Promise<Publication[]> {
     id: r.id, accountId: r.account_id, platform: r.platform, title: r.title, status: r.status,
     scheduledAt: r.scheduled_at, publishedAt: r.published_at,
   }));
+}
+
+// ---------------------------------------------------------------- Agentes
+
+export function rowToAgent(r: Row): Agent {
+  const mem = (r.memory ?? {}) as { notes?: Agent["notes"] };
+  return {
+    id: r.id as string,
+    accountId: (r.account_id as string) ?? null,
+    role: r.role as string,
+    name: r.name as string,
+    model: r.model as string,
+    active: Boolean(r.active),
+    budgetDailyUsd: Number(r.budget_daily_usd),
+    budgetMonthlyUsd: Number(r.budget_monthly_usd),
+    notes: Array.isArray(mem.notes) ? mem.notes : [],
+  };
+}
+
+export async function listAgents(): Promise<Agent[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("agents").select("*").order("created_at");
+  fail(error);
+  return (data ?? []).map(rowToAgent);
+}
+
+/** Agente responsable de la cuenta; se crea la primera vez (uno por cuenta). */
+export async function getOrCreateAccountAgent(account: Account): Promise<Agent> {
+  const q = () => db().from("agents").select("*").eq("account_id", account.id).eq("role", "account").maybeSingle();
+  const { data, error } = await q();
+  fail(error);
+  if (data) return rowToAgent(data);
+  const ins = await db().from("agents").insert({ account_id: account.id, role: "account", name: `Agente de ${account.name}`, model: AGENT_DEFAULT_MODEL, active: true }).select().single();
+  if (ins.error) {
+    // Otra pestaña pudo crearlo a la vez (índice único): se relee.
+    const again = await q();
+    if (again.data) return rowToAgent(again.data);
+    fail(ins.error);
+  }
+  await audit("agent.create", ins.data!.id as string, account.id);
+  return rowToAgent(ins.data!);
+}
+
+export async function updateAgent(id: string, patch: Partial<Pick<Agent, "model" | "active" | "budgetDailyUsd" | "budgetMonthlyUsd">>): Promise<Agent> {
+  const row: Row = {};
+  if (patch.model !== undefined) row.model = patch.model;
+  if (patch.active !== undefined) row.active = patch.active;
+  if (patch.budgetDailyUsd !== undefined) row.budget_daily_usd = patch.budgetDailyUsd;
+  if (patch.budgetMonthlyUsd !== undefined) row.budget_monthly_usd = patch.budgetMonthlyUsd;
+  const { data, error } = await db().from("agents").update(row).eq("id", id).select().single();
+  fail(error);
+  return rowToAgent(data!);
+}
+
+export async function getAgentSpend(agentId: string): Promise<AgentSpend> {
+  const { data, error } = await db().rpc("agent_spend", { p_agent: agentId }).single<{ today_usd: number; month_usd: number }>();
+  fail(error);
+  return { todayUsd: Number(data?.today_usd ?? 0), monthUsd: Number(data?.month_usd ?? 0) };
+}
+
+export async function listAgentMessages(accountId: string): Promise<AgentMessage[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("agent_messages").select("id,role,content,cost_usd,created_at").eq("account_id", accountId).order("created_at").limit(200);
+  fail(error);
+  return (data ?? []).map((r) => ({ id: r.id, role: r.role, content: r.content, costUsd: Number(r.cost_usd), createdAt: r.created_at }));
+}
+
+/** Envía un mensaje al agente (Edge Function agent-chat). Lanza un error legible si falla. */
+export async function sendAgentMessage(accountId: string, message: string): Promise<AgentReply> {
+  const { data, error } = await db().functions.invoke("agent-chat", { body: { accountId, message } });
+  if (error) {
+    let msg = error.message;
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === "function") {
+      try { const j = await ctx.json(); if (j?.error) msg = j.error; } catch { /* mensaje genérico */ }
+    }
+    throw new Error(msg);
+  }
+  return data as AgentReply;
 }

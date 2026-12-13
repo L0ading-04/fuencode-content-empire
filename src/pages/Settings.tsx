@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { listAccounts, listAgents, updateAgent } from "../lib/data";
+import type { Account, Agent } from "../lib/types";
+import { Button } from "../components/ui/Button";
 import { Check, Minus } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
@@ -92,21 +95,61 @@ function Models() {
 }
 
 function Budgets() {
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    Promise.all([listAgents(), listAccounts()]).then(([a, c]) => { setAgents(a); setAccounts(c); }).catch((e: Error) => setError(e.message));
+  }, []);
+
   return (
-    <Panel title="Presupuestos por agente">
-      <p className="text-sm text-fog-2">En la Fase 4 cada agente tendrá un límite diario y mensual. Al alcanzarlo, sus tareas se detienen y te pide autorización. El coste de cada llamada a Claude se registra con sus tokens.</p>
+    <Panel title="Presupuestos y modelo por agente">
+      <p className="mb-4 text-sm text-fog-2">Cuando un agente alcanza su límite diario o mensual deja de responder hasta que lo subas. Cada respuesta registra sus tokens y su coste.</p>
+      {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
+      {agents.length === 0 ? <p className="text-sm text-fog">Aún no hay agentes. Se crean al abrir la pestaña Agente de una cuenta.</p> : (
+        <ul className="divide-y divide-line">
+          {agents.map((a) => <BudgetRow key={a.id} agent={a} account={accounts.find((c) => c.id === a.accountId)} onSaved={(n) => setAgents((xs) => xs.map((x) => (x.id === n.id ? n : x)))} />)}
+        </ul>
+      )}
     </Panel>
+  );
+}
+
+function BudgetRow({ agent, account, onSaved }: { agent: Agent; account?: Account; onSaved: (a: Agent) => void }) {
+  const [v, setV] = useState({ model: agent.model, daily: agent.budgetDailyUsd, monthly: agent.budgetMonthlyUsd, active: agent.active });
+  const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
+  const dirty = v.model !== agent.model || v.daily !== agent.budgetDailyUsd || v.monthly !== agent.budgetMonthlyUsd || v.active !== agent.active;
+  const valid = v.daily >= 0 && v.monthly >= 0 && v.daily <= v.monthly;
+  const input = "rounded-lg border border-line bg-coal-2 px-2.5 py-1.5 text-sm text-paper num";
+  async function save() {
+    setState("saving");
+    try { onSaved(await updateAgent(agent.id, { model: v.model, budgetDailyUsd: v.daily, budgetMonthlyUsd: v.monthly, active: v.active })); setState("saved"); }
+    catch (e) { setState((e as Error).message); }
+  }
+  return (
+    <li className="flex flex-wrap items-end gap-3 py-4">
+      <div className="min-w-48 flex-1"><p className="text-paper">{agent.name}</p><p className="text-xs text-fog">{account?.name ?? "Sin cuenta"}</p></div>
+      <label className="text-xs text-fog">Modelo<select aria-label={`Modelo de ${agent.name}`} className={`${input} mt-1 block`} value={v.model} onChange={(e) => setV({ ...v, model: e.target.value })}>{MODELS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+      <label className="text-xs text-fog">Límite diario ($)<input aria-label={`Límite diario de ${agent.name}`} type="number" min={0} step="0.5" className={`${input} mt-1 block w-24`} value={v.daily} onChange={(e) => setV({ ...v, daily: Number(e.target.value) })} /></label>
+      <label className="text-xs text-fog">Límite mensual ($)<input aria-label={`Límite mensual de ${agent.name}`} type="number" min={0} step="1" className={`${input} mt-1 block w-24`} value={v.monthly} onChange={(e) => setV({ ...v, monthly: Number(e.target.value) })} /></label>
+      <label className="flex items-center gap-2 pb-2 text-sm text-fog-2"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /> Activo</label>
+      <Button variant="gold" disabled={!dirty || !valid || state === "saving"} onClick={save}>{state === "saving" ? "Guardando…" : "Guardar"}</Button>
+      {!valid && <p className="w-full text-xs text-warn">El límite diario no puede superar al mensual.</p>}
+      {state === "saved" && !dirty && <p className="w-full text-xs text-teal">Guardado.</p>}
+      {!["idle", "saving", "saved"].includes(state) && <p role="alert" className="w-full text-xs text-bad">{state}</p>}
+    </li>
   );
 }
 
 const SECURITY: [string, boolean][] = [
   ["Solo claves públicas de Supabase en el navegador", true],
   ["Publicación siempre con aprobación humana", true],
-  ["Secretos (Claude, tokens OAuth) en Edge Functions, nunca en el cliente", false],
+  ["Clave de Claude solo en Edge Functions, nunca en el cliente", true],
   ["Separación de datos por usuario y cuenta con RLS (probado)", true],
   ["Registro de acciones sobre cuentas (audit log)", true],
   ["Acceso solo con sesión iniciada (Supabase Auth)", true],
-  ["Límites de consumo por agente", false],
+  ["Límites de consumo diarios y mensuales por agente", true],
 ];
 
 function Security() {

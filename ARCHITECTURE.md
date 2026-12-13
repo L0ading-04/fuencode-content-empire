@@ -21,7 +21,7 @@ métricas, avisos            voz, montaje, subtítulos
 - **HashRouter**: funciona en cualquier hosting estático.
 - **Capa de datos única** (`src/lib/data.ts`): hasta la Fase 3 devuelve listas vacías; nunca datos de ejemplo.
 - **Agentes**: bucle propio sobre la Messages API de Claude (no agentes gestionados) para controlar aprobaciones, presupuestos y registro en nuestra base de datos. Comunicación por tareas estructuradas (`agent_tasks`: estado, entrada, resultado, coste, `needs_human`).
-- **Modelos**: Sonnet 5.5 por defecto, Opus 5.5 para estrategia y guiones de alto valor, Haiku 5.5 para tareas masivas. Precios en `src/lib/models.ts`.
+- **Modelos**: Opus 5.5 por defecto para el agente de cuenta (cambiable por agente en Ajustes); Sonnet 5.5 y Haiku 5.5 como opciones más baratas. Precios en `src/lib/models.ts`.
 - **Aprobación humana** obligatoria antes de publicar.
 
 ## APIs de redes (dic-2026)
@@ -37,3 +37,11 @@ métricas, avisos            voz, montaje, subtítulos
 - `private.owns_account` es `security definer` fuera del esquema expuesto (no accesible por RPC).
 - Garantías en la base de datos, no solo en la interfaz: plataformas permitidas, aprobación antes de programar o publicar, "published" solo con confirmación externa.
 - Los tokens OAuth de redes (Fase 6) irán en una tabla sin políticas para clientes (solo service role desde Edge Functions).
+
+## Agentes (Fase 4)
+- Un agente de cuenta por cuenta (`agents.role = 'account'`, índice único). Se crea al abrir el chat.
+- Edge Function `agent-chat` (Deno, `@anthropic-ai/sdk`): usa el JWT del usuario, así que RLS se aplica también al agente. Bucle manual de herramientas (máx. 6 pasos), `fallbacks: "default"` ante rechazos.
+- Herramientas: leer resumen, contenido, publicaciones y métricas de la cuenta; guardar ideas (etapa 5) y guiones (etapa 6) como borrador; guardar notas en la memoria del agente. **No puede publicar ni aprobar.**
+- Antes de cada mensaje comprueba el presupuesto diario y mensual (`public.agent_spend`); si se supera, responde 402 y no llama a Claude.
+- Cada mensaje crea una `agent_task` con coste real (tokens × precio de `prices.ts`), una fila en `costs` y, si hubo acciones, en `audit_log`.
+- Secreto `ANTHROPIC_API_KEY` solo en Supabase (Edge Function secrets); sin él la función responde 503 `missing_key`.

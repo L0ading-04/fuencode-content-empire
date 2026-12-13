@@ -3,10 +3,10 @@
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Auditoría y arquitectura | ✅ Hecha |
-| 2 | Dashboard visual y navegación funcional | ✅ Hecha (en revisión) |
-| 3 | Base de datos (Supabase), Auth y gestión de cuentas | ✅ Hecha (en revisión) |
-| 4 | Agentes, tareas estructuradas, chat por cuenta con datos reales, presupuestos | ⏳ Siguiente |
-| 5 | Content Studio: ideas, guiones, prompts, voz, montaje FFmpeg, subtítulos, revisión | |
+| 2 | Dashboard visual y navegación funcional | ✅ Hecha |
+| 3 | Base de datos (Supabase), Auth y gestión de cuentas | ✅ Hecha |
+| 4 | Agentes, tareas estructuradas, chat por cuenta con datos reales, presupuestos | ✅ Hecha (falta la clave de Claude para usarla) |
+| 5 | Content Studio: ideas, guiones, prompts, voz, montaje FFmpeg, subtítulos, revisión | ⏳ Siguiente |
 | 6 | Instagram, TikTok y YouTube: OAuth, publicación con aprobación, métricas | |
 | 7 | Analítica, ingresos, costes y rentabilidad | |
 | 8 | Automatización programada (n8n), pruebas end-to-end y despliegue | |
