@@ -1,13 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Menu, X, FlaskConical } from "lucide-react";
 import { setDemo, useDemo } from "../../lib/demo";
 import { Sidebar } from "./Sidebar";
+import { DemoToasts } from "../DemoToasts";
+import { startLive, stopLive } from "../../lib/demoLive";
 
 export function Shell() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const demo = useDemo();
+  useEffect(() => {
+    if (!demo) return;
+    startLive();
+    return () => stopLive();
+  }, [demo]);
   return (
     <div className="flex min-h-full">
       <div className="ambient" aria-hidden />
@@ -42,6 +49,7 @@ export function Shell() {
           <Outlet />
         </main>
       </div>
+      {demo && <DemoToasts />}
     </div>
   );
 }

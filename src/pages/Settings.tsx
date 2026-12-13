@@ -12,8 +12,9 @@ import { PLATFORMS } from "../lib/platforms";
 import { MODELS, estimateCost } from "../lib/models";
 import { supabaseConfigured } from "../lib/supabase";
 import { fmtUsd } from "../lib/format";
+import { THEMES, getTheme, setTheme, type ThemeId } from "../lib/theme";
 
-type Tab = "connections" | "models" | "budgets" | "security" | "users";
+type Tab = "connections" | "models" | "budgets" | "security" | "users" | "look";
 
 export default function Settings() {
   const [tab, setTab] = useState<Tab>("connections");
@@ -27,8 +28,10 @@ export default function Settings() {
           { value: "budgets", label: "Presupuestos y agentes" },
           { value: "security", label: "Seguridad" },
           { value: "users", label: "Usuarios" },
+          { value: "look", label: "Apariencia" },
         ]} />
       </div>
+      {tab === "look" && <Appearance />}
       {tab === "connections" && <Connections />}
       {tab === "models" && <Models />}
       {tab === "budgets" && <Budgets />}
@@ -164,6 +167,27 @@ function Security() {
           </li>
         ))}
       </ul>
+    </Panel>
+  );
+}
+
+function Appearance() {
+  const [theme, set] = useState<ThemeId>(getTheme());
+  return (
+    <Panel title="Color de la app">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {THEMES.map((t) => (
+          <button key={t.id} onClick={() => { setTheme(t.id); set(t.id); }} aria-pressed={theme === t.id}
+            className={`tile flex items-center gap-3 p-4 text-left transition hover:bg-white/[0.06] ${theme === t.id ? "ring-2 ring-gold" : ""}`}>
+            <span className="flex -space-x-1.5" aria-hidden>
+              {t.colors.map((c) => <span key={c} className="h-6 w-6 rounded-full border-2 border-coal" style={{ background: c }} />)}
+            </span>
+            <span className="flex-1 text-sm text-paper">{t.name}</span>
+            {theme === t.id && <Check size={16} className="text-gold" aria-hidden />}
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 text-sm text-fog-2">El color se guarda en este navegador.</p>
     </Panel>
   );
 }

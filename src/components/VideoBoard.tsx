@@ -2,6 +2,7 @@ import { Film, Flame, Trophy } from "lucide-react";
 import { Panel } from "./ui/Panel";
 import { EmptyState } from "./ui/EmptyState";
 import { PlatformMark } from "./ui/PlatformMark";
+import { VideoThumb } from "./VideoThumb";
 import type { RankedVideo } from "../lib/money";
 import type { Account } from "../lib/types";
 
@@ -16,9 +17,9 @@ function VideoRow({ v, rank, account }: { v: RankedVideo; rank?: number; account
   return (
     <li className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-white/[0.04]">
       {rank !== undefined && <span className={`num w-6 text-center font-display text-lg ${rank <= 3 ? "text-gold-2" : "text-fog"}`}>{rank}</span>}
-      <PlatformMark id={v.publication.platform} />
+      <VideoThumb title={v.publication.title} niche={account?.niche} platform={v.publication.platform} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-paper">{v.publication.title}</span>
+        <span className="flex items-center gap-2"><PlatformMark id={v.publication.platform} /><span className="truncate text-paper">{v.publication.title}</span></span>
         <span className="block truncate text-xs text-fog">{account?.name ?? "Cuenta"} · {fmtDate(v.publication.publishedAt)} · {v.engagement}% interacción{v.retentionPct !== null ? ` · ${v.retentionPct}% visto` : ""}</span>
       </span>
       <span className="text-right">
