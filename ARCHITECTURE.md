@@ -67,3 +67,6 @@ métricas, avisos            voz, montaje, subtítulos
 - Edge Function `account-wizard` (desplegada): tema + red + idioma → 5 propuestas (salida JSON con esquema). Opus 5.5, esfuerzo bajo, tope 0,50 $/día (suma de `costs` con descripción "Asistente de cuentas" sin cuenta).
 - No crea nada: elegir una propuesta rellena el formulario y la cuenta solo se crea al pulsar "Guardar cuenta".
 - Nunca registra emails ni cuentas en Instagram/TikTok/YouTube (va contra sus normas y exige captcha/verificación): eso lo hace Thomas a mano.
+
+## Diseño cristal (13-dic, pedido por Thomas)
+- Clases en `src/index.css`: `.ambient` (fondo fijo con luces oro/turquesa y rejilla tenue), `.surface`/`.glass` (paneles translúcidos con `backdrop-filter`), `.glass-strong` (cajones), `.tile` (tarjetas internas), `.field-glass` (campos). Sin morados.

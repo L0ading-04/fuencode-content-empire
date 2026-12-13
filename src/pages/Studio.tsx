@@ -61,7 +61,7 @@ export default function Studio() {
       <Panel title="Pipeline de producción" meta={`${active.filter((c) => c.status !== "approved").length} piezas en curso`} className="mb-6">
         <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {PIPELINE_STEPS.map((s, i) => (
-            <li key={s} className="rounded-lg border border-line bg-coal-2 p-3">
+            <li key={s} className="tile p-3">
               <p className="font-mono text-xs text-gold">{String(i + 1).padStart(2, "0")}</p>
               <p className="mt-1 text-sm leading-snug text-paper">{s}</p>
               <p className="mt-2 text-xs text-fog">{roleOf(i + 1).name} · <span className="num" data-testid={`stage-${i + 1}`}>{perStage[i]}</span></p>
@@ -97,7 +97,7 @@ export default function Studio() {
               const when = pubs.find((p) => p.contentItemId === c.id && p.scheduledAt);
               return (
                 <li key={c.id}>
-                  <button type="button" onClick={() => setOpenId(c.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left hover:bg-graphite-2/50">
+                  <button type="button" onClick={() => setOpenId(c.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left hover:bg-white/[0.04]">
                     {acc && <PlatformMark id={acc.platform} />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-paper">{c.title}</span>
@@ -142,9 +142,9 @@ function NewIdeaDrawer({ accounts, defaultAccount, onClose, onCreated }: { accou
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="idea-title">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <form onSubmit={submit} className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-graphite animate-rise">
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <form onSubmit={submit} className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-white/10 glass-strong animate-rise">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
           <h2 id="idea-title" className="font-display text-xl">Nueva idea</h2>
           <button type="button" aria-label="Cerrar" onClick={onClose} className="rounded-md p-1.5 text-fog hover:text-paper"><X size={18} /></button>
         </div>
@@ -159,7 +159,7 @@ function NewIdeaDrawer({ accounts, defaultAccount, onClose, onCreated }: { accou
             <textarea className={`${field} min-h-28`} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="De qué va y por qué engancha. Siempre contenido original." /></label>
           {error && <p role="alert" className="text-bad">{error}</p>}
         </div>
-        <div className="flex justify-end gap-2 border-t border-line px-6 py-3">
+        <div className="flex justify-end gap-2 border-t border-white/10 px-6 py-3">
           <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="gold" disabled={busy || !title.trim() || !accountId}>Guardar idea</Button>
         </div>

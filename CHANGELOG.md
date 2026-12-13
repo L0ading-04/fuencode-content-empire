@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 · 2026-12-13 · Vídeos que triunfan y diseño cristal
+- Overview: "Vídeos que han triunfado" (top 5 por vistas, interacción, % visto y veces la media de su cuenta) y "Últimos vídeos subidos".
+- Rendimiento: ranking de vídeos por periodo (30 días, 90 días, todo).
+- Datos reales: vídeos publicados con métricas por publicación (`metrics.publication_id`); en modo demo, vídeos simulados.
+- Diseño: glassmorphism (paneles translúcidos con desenfoque, fondo con luces oro/turquesa, campos y botones de cristal).
+
 ## 0.8.0 · 2026-12-13 · Asistente de cuentas
 - "Nueva cuenta > Con el agente": das un tema y el agente propone 5 cuentas; eliges una, revisas y confirmas.
 - Edge Function `account-wizard` con tope diario de 0,50 $ y registro de coste.

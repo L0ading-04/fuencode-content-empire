@@ -6,7 +6,7 @@ import { LANGUAGES, SUGGESTED_NICHES } from "../lib/niches";
 import { supabaseConfigured } from "../lib/supabase";
 import type { AccountInput, AccountStatus } from "../lib/types";
 
-export const field = "w-full rounded-lg border border-line bg-coal-2 px-3 py-2 text-paper placeholder:text-fog/60 focus:border-gold/60 focus:outline-none";
+export const field = "field-glass w-full rounded-xl px-3 py-2 text-paper placeholder:text-fog/60 focus:outline-none transition-colors";
 
 const STATUSES: { value: AccountStatus; label: string }[] = [
   { value: "draft", label: "Borrador" },
@@ -44,7 +44,7 @@ export function AccountForm({ initial, submitLabel, onSubmit, onCancel, lockPlat
           <div className="grid grid-cols-3 gap-2">
             {PLATFORMS.map((p) => (
               <button type="button" key={p.id} onClick={() => set("platform", p.id)} aria-pressed={v.platform === p.id}
-                className={`flex items-center justify-center rounded-lg border py-2.5 disabled:opacity-60 ${v.platform === p.id ? "border-teal/60 bg-graphite-2" : "border-line hover:border-line-strong"}`}>
+                className={`flex items-center justify-center rounded-lg border py-2.5 disabled:opacity-60 ${v.platform === p.id ? "border-teal/60 bg-white/[0.07]" : "border-line hover:border-line-strong"}`}>
                 <PlatformMark id={p.id} withName />
               </button>
             ))}

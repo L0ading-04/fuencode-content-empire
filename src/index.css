@@ -47,10 +47,7 @@ html, body, #root { height: 100%; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 600px at 85% -10%, rgb(201 164 92 / 0.07), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgb(45 212 191 / 0.04), transparent 60%),
-    var(--color-coal);
+  background: var(--color-coal);
   color: var(--color-paper);
   font-family: var(--font-sans);
   font-size: 15px;
@@ -59,13 +56,55 @@ body {
 
 .num { font-variant-numeric: tabular-nums lining-nums; }
 
-/* Superficie con profundidad: borde fino + luz superior sutil. */
-.surface {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--color-graphite);
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 20px 40px -24px rgb(0 0 0 / 0.6);
+/* Fondo ambiental: luces suaves (oro y turquesa) detrás del cristal. Sin morados. */
+.ambient {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(900px 560px at 88% -6%, rgb(201 164 92 / 0.30), transparent 62%),
+    radial-gradient(820px 560px at 4% 104%, rgb(45 212 191 / 0.20), transparent 60%),
+    radial-gradient(520px 380px at 30% 30%, rgb(201 164 92 / 0.08), transparent 70%),
+    radial-gradient(640px 460px at 70% 70%, rgb(45 212 191 / 0.07), transparent 70%),
+    var(--color-coal);
 }
+.ambient::after { /* rejilla muy tenue para dar textura moderna */
+  content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 75%);
+}
+
+/* Cristal (glassmorphism): translúcido, desenfoque y borde de luz. */
+.glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
+  border: 1px solid rgb(255 255 255 / 0.09);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 24px 48px -28px rgb(0 0 0 / 0.75);
+}
+.glass-strong {
+  background: linear-gradient(180deg, rgb(28 32 38 / 0.82), rgb(15 17 20 / 0.86));
+  border-color: rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+
+/* Superficie principal = cristal con esquinas amplias. */
+.surface {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.065), rgb(255 255 255 / 0.02));
+  border: 1px solid rgb(255 255 255 / 0.085);
+  border-radius: 20px;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 24px 48px -28px rgb(0 0 0 / 0.75);
+}
+
+/* Campos y "tarjetas internas" en cristal suave. */
+.field-glass {
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+.field-glass:focus { border-color: rgb(201 164 92 / 0.6); background: rgb(255 255 255 / 0.06); }
+.tile { background: rgb(255 255 255 / 0.035); border: 1px solid rgb(255 255 255 / 0.08); border-radius: 14px; }
 
 .hairline { border-color: var(--color-line); }
 

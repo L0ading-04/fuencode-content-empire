@@ -1,4 +1,4 @@
-import type { Cost, MetricSnapshot, Publication, Revenue } from "./types";
+import type { Cost, MetricSnapshot, Publication, Revenue, VideoStat } from "./types";
 
 /** "2026-12" a partir de una fecha YYYY-MM-DD o ISO. */
 export const monthOf = (d: string) => d.slice(0, 7);
@@ -57,4 +57,24 @@ export function latestMetrics(rows: MetricSnapshot[]): Map<string, MetricSnapsho
     if (!cur || x.capturedOn > cur.capturedOn) m.set(x.accountId, x);
   }
   return m;
+}
+
+export interface RankedVideo extends VideoStat {
+  /** Interacciones / vistas, en %. */
+  engagement: number;
+  /** Vistas respecto a la media de su cuenta (2 = el doble). */
+  vsAccount: number;
+}
+
+/** Ranking de vídeos: los que más han triunfado primero (por vistas), con comparación con su cuenta. */
+export function rankVideos(videos: VideoStat[]): RankedVideo[] {
+  const avg = new Map<string, number>();
+  const by = new Map<string, number[]>();
+  for (const v of videos) { const xs = by.get(v.publication.accountId) ?? []; xs.push(v.views); by.set(v.publication.accountId, xs); }
+  for (const [k, xs] of by) avg.set(k, xs.reduce((a, b) => a + b, 0) / xs.length);
+  return videos.map((v) => ({
+    ...v,
+    engagement: v.views > 0 ? Math.round(((v.likes + v.comments + v.shares) / v.views) * 1000) / 10 : 0,
+    vsAccount: Math.round((v.views / (avg.get(v.publication.accountId) || 1)) * 10) / 10,
+  })).sort((a, b) => b.views - a.views);
 }

@@ -11,7 +11,7 @@ const acc: Account = { id: "a1", name: "Prueba · Misterios", handle: "", platfo
 const day = `${currentMonth()}-01`;
 const data = vi.hoisted(() => ({
   listAccounts: vi.fn(), listCosts: vi.fn(), listRevenues: vi.fn(), listPublications: vi.fn(), listMetrics: vi.fn(),
-  listAgents: vi.fn(), listActivity: vi.fn(),
+  listAgents: vi.fn(), listActivity: vi.fn(), listVideoStats: vi.fn(),
   addRevenue: vi.fn(), addCost: vi.fn(), deleteRevenue: vi.fn(), deleteCost: vi.fn(), addMetric: vi.fn(), deleteMetric: vi.fn(),
 }));
 vi.mock("../lib/data", () => data);
@@ -21,7 +21,7 @@ const renderAt = (path: string) => render(<MemoryRouter future={{ v7_startTransi
 beforeEach(() => {
   vi.clearAllMocks();
   data.listAccounts.mockResolvedValue([acc]);
-  for (const k of ["listCosts", "listRevenues", "listPublications", "listMetrics", "listAgents", "listActivity"] as const) data[k].mockResolvedValue([]);
+  for (const k of ["listCosts", "listRevenues", "listPublications", "listMetrics", "listAgents", "listActivity", "listVideoStats"] as const) data[k].mockResolvedValue([]);
 });
 
 describe("Ingresos y costes", () => {

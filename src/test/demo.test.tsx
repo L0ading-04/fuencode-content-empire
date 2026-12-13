@@ -39,7 +39,8 @@ describe("modo demo", () => {
     const nav = screen.getAllByRole("navigation", { name: "Principal" })[0];
     fireEvent.click(within(nav).getByRole("button", { name: /Modo demo/ }));
     expect(await screen.findByText(/MODO DEMO/)).toBeTruthy();
-    expect(await screen.findByText("5")).toBeTruthy(); // cuentas activas
+    expect(await screen.findByText("Vídeos que han triunfado")).toBeTruthy();
+    expect((await screen.findAllByText(/×[0-9.]+ su media/)).length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Salir del modo demo" }));
     expect(screen.queryByText(/MODO DEMO/)).toBeNull();
   });

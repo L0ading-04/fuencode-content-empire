@@ -24,8 +24,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               end={to === "/"}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] transition-colors ${
-                  isActive ? "bg-graphite-2 text-paper" : "text-fog hover:bg-graphite/70 hover:text-paper"
+                `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-colors ${
+                  isActive ? "bg-white/[0.08] text-paper shadow-[0_1px_0_rgb(255_255_255/0.06)_inset]" : "text-fog hover:bg-white/[0.04] hover:text-paper"
                 }`
               }
             >
@@ -41,7 +41,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </li>
         ))}
       </ul>
-      <div className="m-3 rounded-lg border border-line bg-coal-2 p-3 text-xs">
+      <div className="m-3 tile p-3 text-xs">
         <p className="flex items-center gap-2 text-fog-2">
           <span className={`size-1.5 rounded-full ${supabaseConfigured ? "bg-teal" : "bg-fog/50"}`} aria-hidden />
           {supabaseConfigured ? "Base de datos conectada" : "Sin base de datos"}

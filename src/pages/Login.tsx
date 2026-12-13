@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "../components/ui/Button";
 import { supabase } from "../lib/supabase";
 
-const field = "w-full rounded-lg border border-line bg-coal-2 px-3 py-2.5 text-paper placeholder:text-fog/60 focus:border-gold/60 focus:outline-none";
+const field = "field-glass w-full rounded-xl px-3 py-2.5 text-paper placeholder:text-fog/60 focus:outline-none transition-colors";
 
 export default function Login() {
   const [mode, setMode] = useState<"in" | "up">("in");

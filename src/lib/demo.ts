@@ -4,7 +4,7 @@
 // - Mientras está activo se ve un aviso fijo "MODO DEMO" en todas las pantallas.
 // - En modo demo todas las escrituras se bloquean (ver data.ts) y al salir se ven los datos reales.
 import { useSyncExternalStore } from "react";
-import type { Account, Agent, AgentMessage, AgentTask, AuditEntry, ContentItem, Cost, MetricSnapshot, Publication, Revenue } from "./types";
+import type { Account, Agent, AgentMessage, AgentTask, AuditEntry, ContentItem, Cost, MetricSnapshot, Publication, Revenue, VideoStat } from "./types";
 import type { PlatformId } from "./platforms";
 import { PIPELINE_STEPS } from "./agents";
 
@@ -53,9 +53,18 @@ const PLANS: Plan[] = [
 export interface DemoData {
   accounts: Account[]; agents: Agent[]; tasks: AgentTask[]; publications: Publication[]; content: ContentItem[];
   costs: Cost[]; revenues: Revenue[]; metrics: MetricSnapshot[]; activity: AuditEntry[]; messages: Record<string, AgentMessage[]>;
+  videos: VideoStat[];
 }
 
 let cache: { day: string; data: DemoData } | null = null;
+
+const VARIANTS = ["{t}", "{t}: lo que nadie cuenta", "3 datos sobre {t}", "{t} en 60 segundos", "La verdad sobre {t}", "{t} (parte 2)", "{t}: respondo a vuestras dudas", "Lo que no sabías de {t}"];
+const lc = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+function demoTitle(topic: string, round: number): string {
+  const v = VARIANTS[round % VARIANTS.length];
+  const t = v.startsWith("{t}") ? topic : lc(topic);
+  return v.replace("{t}", t);
+}
 
 export function demoData(now = new Date()): DemoData {
   const day = ymd(now.getTime());
@@ -71,6 +80,8 @@ function build(now: number): DemoData {
   const accounts: Account[] = [], agents: Agent[] = [], tasks: AgentTask[] = [], publications: Publication[] = [], content: ContentItem[] = [];
   const costs: Cost[] = [], revenues: Revenue[] = [], metrics: MetricSnapshot[] = [], activity: AuditEntry[] = [];
   const messages: Record<string, AgentMessage[]> = {};
+  const videos: VideoStat[] = [];
+  const gauss = () => Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand());
   let n = 0; const id = (p: string) => `${p}-${++n}`;
 
   for (const p of PLANS) {
@@ -85,8 +96,14 @@ function build(now: number): DemoData {
       if (rand() < 0.12) continue; // días sin publicar
       const age = (t - start) / DAY;
       const pubId = id("pub");
-      publications.push({ id: pubId, accountId: p.id, platform: p.platform, title: `${p.topics[k % p.topics.length]}${k >= p.topics.length ? ` (parte ${Math.floor(k / p.topics.length) + 1})` : ""}`, status: "published", scheduledAt: iso(t + 18 * 3600_000), publishedAt: iso(t + 18 * 3600_000), contentItemId: null, approvalId: `demo-ap-${pubId}` });
+      publications.push({ id: pubId, accountId: p.id, platform: p.platform, title: demoTitle(p.topics[k % p.topics.length], Math.floor(k / p.topics.length)), status: "published", scheduledAt: iso(t + 18 * 3600_000), publishedAt: iso(t + 18 * 3600_000), contentItemId: null, approvalId: `demo-ap-${pubId}` });
       k++;
+      // Vistas con cola larga: la mayoría modestas, unos pocos vídeos se disparan.
+      const x = age / 365;
+      const base = p.growth * 120_000 / (1 + Math.exp(-7 * (x - 0.55))) * 0.8 + 400;
+      const views = Math.round(base * Math.exp(gauss() * 0.9));
+      const pub = publications[publications.length - 1];
+      videos.push({ publication: pub, views, likes: Math.round(views * (0.04 + rand() * 0.06)), comments: Math.round(views * (0.002 + rand() * 0.004)), shares: Math.round(views * (0.004 + rand() * 0.012)), retentionPct: Math.round(25 + rand() * 45 + Math.min(20, Math.log10(views + 1) * 2)), capturedOn: ymd(now), source: "demo" });
       // Coste real de producir cada vídeo: IA + voz.
       costs.push({ id: id("cost"), accountId: p.id, agentTaskId: `demo-task-${pubId}`, category: "ai", description: "Ideas, guion y prompts (agente)", amountUsd: r2(0.05 + rand() * 0.12), occurredOn: ymd(t) });
       if (age > 30) costs.push({ id: id("cost"), accountId: p.id, agentTaskId: `demo-task-v-${pubId}`, category: "voice", description: "Voz en off", amountUsd: r2(0.08 + rand() * 0.05), occurredOn: ymd(t) });
@@ -145,5 +162,5 @@ function build(now: number): DemoData {
   ];
   acts.forEach(([action, title, h], i) => activity.push({ id: 900000 + i, accountId: PLANS[i % PLANS.length].id, actor: action.startsWith("publication.published") || action.startsWith("metric") ? "agent" : "user", action, details: { title }, createdAt: iso(now - h * 3600_000) }));
 
-  return { accounts, agents, tasks: tasks.sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "")), publications, content, costs, revenues, metrics, activity, messages };
+  return { accounts, agents, tasks: tasks.sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "")), publications, content, costs, revenues, metrics, activity, messages, videos };
 }

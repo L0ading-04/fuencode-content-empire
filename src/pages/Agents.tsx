@@ -59,7 +59,7 @@ export default function Agents() {
               const running = tasks.some((t) => t.agentId === a.id && t.status === "running");
               return (
                 <li key={a.id}>
-                  <Link to={`/accounts/${a.accountId}`} className="flex flex-wrap items-center gap-4 px-2 py-3 hover:bg-graphite-2">
+                  <Link to={`/accounts/${a.accountId}`} className="flex flex-wrap items-center gap-4 px-2 py-3 hover:bg-white/[0.05] rounded-xl">
                     {acc && <PlatformMark id={acc.platform} />}
                     <span className="flex-1"><span className="text-paper">{a.name}</span> <span className="text-sm text-fog">· {MODELS.find((m) => m.id === a.model)?.name ?? a.model}</span></span>
                     <span className="num text-sm text-fog-2">{fmtUsd(agentMonth(a.id))} / {fmtUsd(a.budgetMonthlyUsd)} mes</span>
@@ -97,9 +97,9 @@ export default function Agents() {
           {COLUMNS.map((c) => {
             const items = tasks.filter((t) => t.status === c.status);
             return (
-              <div key={c.status} className="rounded-lg border border-line bg-coal-2 p-3">
+              <div key={c.status} className="tile p-3">
                 <p className="mb-2 flex items-center justify-between text-sm text-fog-2">{c.label}<span className="num text-fog">{items.length}</span></p>
-                {items.length === 0 ? <p className="py-6 text-center text-xs text-fog/70">Vacío</p> : items.map((t) => <p key={t.id} className="rounded-md bg-graphite-2 p-2 text-sm">{t.title}</p>)}
+                {items.length === 0 ? <p className="py-6 text-center text-xs text-fog/70">Vacío</p> : items.map((t) => <p key={t.id} className="rounded-md bg-white/[0.07] p-2 text-sm">{t.title}</p>)}
               </div>
             );
           })}
