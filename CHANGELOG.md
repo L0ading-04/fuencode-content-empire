@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · 2026-12-13 · Fase 3
+- Proyecto Supabase con esquema completo, RLS por usuario y cuenta, y restricciones de aprobación y publicación.
+- Login con Supabase Auth; la app exige sesión.
+- Gestión real de cuentas: crear, configurar, eliminar, con registro de acciones.
+- Pruebas: 25 en Vitest y 7 de RLS en SQL.
+
 ## 0.2.0 · 2026-12-13 · Fase 2
 - App inicial: Vite, React 18, TypeScript, Tailwind 4, react-router, lucide-react.
 - Barra lateral con 8 secciones y ficha de cuenta; diseño dark premium responsive.

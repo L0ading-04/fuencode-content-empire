@@ -10,8 +10,15 @@ import Analytics from "./pages/Analytics";
 import Revenue from "./pages/Revenue";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import Login from "./pages/Login";
+import { useAuth } from "./lib/auth";
+import { supabaseConfigured } from "./lib/supabase";
 
 export default function App() {
+  const { session, loading } = useAuth();
+  // Con base de datos configurada, todo exige sesión iniciada.
+  if (supabaseConfigured && loading) return null;
+  if (supabaseConfigured && !session) return <Login />;
   return (
     <Routes>
       <Route element={<Shell />}>

@@ -1,31 +1,37 @@
 # Estado del proyecto
 
-**Fase actual:** 2 terminada (pendiente de revisión) · **Siguiente:** Fase 3
+**Fase actual:** 3 terminada (pendiente de revisión, PR en borrador) · **Siguiente:** Fase 4
 **Última actualización:** 2026-12-13
 
 ## Terminado y verificado
-- Fase 1: diagnóstico y arquitectura (documento entregado a Thomas).
-- Fase 2: app Vite/React/TS/Tailwind con barra lateral y las 8 secciones navegables, ficha de cuenta (`/accounts/:id`), 404, diseño dark premium responsive.
-  - Funcional sin base de datos: filtros de plataforma/temática, formulario de nueva cuenta (guardar desactivado hasta Fase 3), calendario semanal/mensual real con filtros por plataforma, calculadora de coste por tarea con precios oficiales de Claude, requisitos y límites de cada API.
-  - Todas las métricas muestran "—" y los listados estados vacíos: no hay datos inventados.
+- Fase 1: diagnóstico y arquitectura.
+- Fase 2: dashboard con las 8 secciones, ficha de cuenta, diseño dark premium responsive (PR #1).
+- Fase 3:
+  - Proyecto Supabase `fuencode-content-empire` (ref `fjririayickqbwadbxpv`, Free, eu-west-3). Para liberar el hueco se pausó `fuencode-seo-intelligence` (NO borrar; decisión de Thomas).
+  - Esquema completo con RLS: accounts, agents, agent_tasks, agent_messages, content_items, approvals, publications, metrics, costs, revenues, audit_log (`supabase/migrations/`).
+  - Restricciones en base de datos: solo instagram/tiktok/youtube; no se puede aprobar/programar/publicar sin aprobación; "published" exige `external_id` y `published_at`.
+  - Login con Supabase Auth (email y contraseña); toda la app exige sesión.
+  - Cuentas: crear, listar, filtrar, ver ficha, configurar y eliminar, conectado a la base de datos vía `src/lib/data.ts`, con registro en `audit_log`.
 
 ## Pendiente
-- Fase 3: proyecto Supabase (decidir Free pausando un proyecto SEO o Pro 25 $/mes), esquema + RLS, Auth, CRUD de cuentas conectado a `src/lib/data.ts`.
-- Decidir hosting (GitHub Pages en repo privado requiere plan de pago; alternativa Cloudflare Pages).
+- Thomas: crear su acceso en la app y después desactivar registros nuevos (Supabase > Authentication > Sign In / Providers > "Allow new users to sign up").
+- Fase 4: agentes, tareas, chat por cuenta, presupuestos (Edge Functions + Claude).
+- Hosting (GitHub Pages en repo privado requiere plan de pago; alternativa Cloudflare Pages).
 
 ## Errores conocidos
-- Ninguno. Aviso: el bundle incluye `@supabase/supabase-js` aunque aún no se usa (≈130 kB gzip en total).
+- Ninguno conocido. No se ha podido hacer una prueba de extremo a extremo contra Supabase desde el entorno de Claude (red bloqueada a supabase.co): falta la prueba manual de Thomas.
+- Aviso del linter de rendimiento "índices sin usar": normal en una base de datos vacía.
 
 ## Última tarea
-Montaje inicial de la Fase 2.
+Fase 3 completa.
 
 ## Próxima tarea
-Fase 3, paso 1: diseñar el esquema (`accounts`, `agents`, `agent_tasks`, `content_items`, `approvals`, `publications`, `metrics`, `costs`, `revenues`, `budgets`, `audit_log`) con el agente `architect`.
+Fase 4, paso 1: Edge Function `agent-chat` con Claude, herramientas que leen datos de la cuenta y registro de coste en `agent_messages`/`costs`. Necesita la clave de la API de Claude como secreto de Supabase (pedir a Thomas).
 
-## Archivos modificados (Fase 2)
-Todo el repositorio (creación inicial).
+## Archivos modificados (Fase 3)
+`supabase/migrations/*`, `supabase/tests/rls.sql`, `src/lib/{data,types,auth}.ts(x)`, `src/components/AccountForm.tsx`, `src/pages/{Login,Accounts,AccountDetail,Overview,Settings}.tsx`, `src/components/layout/Sidebar.tsx`, `src/App.tsx`, `src/main.tsx`, `.env.example`, pruebas.
 
 ## Pruebas ejecutadas
-- `npm run build`: OK.
-- `npm test`: 18/18 OK (navegación de las 8 secciones, 404, ausencia de datos inventados, calendario, costes, plataformas).
-- Playwright: 8 rutas en 1440 px + móvil 390 px con menú, vista mensual (42 días), cálculo de coste; 0 errores de consola.
+- `npm run build`: OK. `npm test`: 25/25 (modo sin base de datos, modo con base de datos y sesión simulada: crear, listar, filtrar, configurar y error al guardar; mapeo de datos).
+- `supabase/tests/rls.sql` contra el proyecto real (con rollback): 7/7 OK. Aislamiento entre usuarios, anónimo sin acceso, Facebook bloqueado, programar sin aprobación bloqueado.
+- Asesor de seguridad de Supabase: sin avisos tras mover `owns_account` al esquema `private`.

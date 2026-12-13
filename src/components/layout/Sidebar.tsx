@@ -1,8 +1,11 @@
 import { NavLink } from "react-router-dom";
 import { NAV } from "../../lib/nav";
-import { supabaseConfigured } from "../../lib/supabase";
+import { LogOut } from "lucide-react";
+import { supabase, supabaseConfigured } from "../../lib/supabase";
+import { useAuth } from "../../lib/auth";
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const { session } = useAuth();
   return (
     <nav aria-label="Principal" className="flex h-full flex-col">
       <div className="px-5 pt-6 pb-8">
@@ -42,6 +45,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {supabaseConfigured ? "Base de datos conectada" : "Sin base de datos"}
         </p>
         <p className="mt-1 text-fog">Publicación: solo con tu aprobación</p>
+        {session && (
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
+            <span className="truncate text-fog-2" title={session.user.email}>{session.user.email}</span>
+            <button aria-label="Cerrar sesión" title="Cerrar sesión" onClick={() => supabase?.auth.signOut()} className="rounded p-1 text-fog hover:text-paper"><LogOut size={14} /></button>
+          </div>
+        )}
       </div>
     </nav>
   );

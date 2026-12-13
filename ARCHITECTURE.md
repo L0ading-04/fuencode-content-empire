@@ -30,3 +30,10 @@ métricas, avisos            voz, montaje, subtítulos
 | Instagram Graph API | Cuenta profesional; `instagram_business_basic` + `instagram_business_content_publish` | 100 posts API / 24 h | Vídeo en URL pública; App Review solo para terceros |
 | TikTok Content Posting | App + `video.publish`; UX obligatoria | ≈15 posts/día/cuenta; sin auditoría 5 usuarios/24 h | Sin auditoría todo privado (`SELF_ONLY`) |
 | YouTube Data API v3 | OAuth `youtube.upload` | 100 subidas/día, 10.000 unidades/día | Tokens de 7 días en modo Testing |
+
+## Base de datos (Fase 3)
+- Proyecto Supabase `fjririayickqbwadbxpv` (eu-west-3, Free).
+- Cada fila tiene `owner_id` (por defecto `auth.uid()`); las hijas, `account_id`. RLS: `owner_id = auth.uid()` y, al escribir, `private.owns_account(account_id)`.
+- `private.owns_account` es `security definer` fuera del esquema expuesto (no accesible por RPC).
+- Garantías en la base de datos, no solo en la interfaz: plataformas permitidas, aprobación antes de programar o publicar, "published" solo con confirmación externa.
+- Los tokens OAuth de redes (Fase 6) irán en una tabla sin políticas para clientes (solo service role desde Edge Functions).

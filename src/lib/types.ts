@@ -43,3 +43,19 @@ export interface Publication {
   /** Solo se rellena cuando la API de la plataforma confirma la publicación. */
   publishedAt: string | null;
 }
+
+/** Campos editables de una cuenta (formulario crear/configurar). */
+export interface AccountInput {
+  name: string;
+  handle: string;
+  platform: PlatformId;
+  niche: string;
+  language: string;
+  audience: string;
+  strategy: string;
+  status: AccountStatus;
+}
+
+export const emptyAccountInput = (): AccountInput => ({
+  name: "", handle: "", platform: "instagram", niche: "", language: "es", audience: "", strategy: "", status: "draft",
+});

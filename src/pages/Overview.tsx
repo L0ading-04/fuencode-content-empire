@@ -11,7 +11,7 @@ import type { Account } from "../lib/types";
 
 export default function Overview() {
   const [accounts, setAccounts] = useState<Account[]>([]);
-  useEffect(() => { listAccounts().then(setAccounts); }, []);
+  useEffect(() => { listAccounts().then(setAccounts).catch(() => setAccounts([])); }, []);
 
   const active = accounts.filter((a) => a.status === "active").length;
   const connected = accounts.filter((a) => a.connected).length;
