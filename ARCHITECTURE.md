@@ -52,3 +52,13 @@ métricas, avisos            voz, montaje, subtítulos
 - Trigger `private.check_publication`: programar exige una aprobación **positiva de la misma pieza**; desde el navegador nunca se puede poner `published`/`failed`, `external_id` ni `published_at` (solo `service_role`, Fase 6). `private.protect_published` impide borrar lo publicado.
 - "Programada" no publica nada hasta la Fase 6 (conexión de cuentas + worker).
 - Pruebas SQL: `supabase/tests/content_review.sql` (5/5 en el proyecto real, con rollback).
+
+## Ingresos, costes y métricas (Fase 7)
+- `src/lib/money.ts`: cálculos puros (mes, por cuenta, coste por vídeo solo con publicaciones confirmadas, margen null sin ingresos).
+- Ingresos y gastos manuales en Revenue; el coste de IA lo apunta solo el agente (no se puede borrar a mano).
+- Métricas: fotos por cuenta en `metrics` con `source = 'manual'` hasta la Fase 6; las de API no se borran a mano.
+
+## Modo demo (excepción pedida por Thomas, 13-dic)
+- `src/lib/demo.ts` genera en memoria un año simulado (5 cuentas, ~1.200 publicaciones, métricas, ingresos y costes). Nunca se escribe en Supabase.
+- Se activa con el botón del menú lateral (guardado en `localStorage`). Mientras está activo hay un aviso fijo "MODO DEMO" y `db()` bloquea todas las escrituras.
+- Es la ÚNICA excepción a "nada de datos inventados": cualquier dato demo debe salir de `demo.ts` y solo con el modo activo.

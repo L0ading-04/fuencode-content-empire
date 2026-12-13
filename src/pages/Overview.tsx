@@ -5,13 +5,47 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
 import { Stat } from "../components/ui/Stat";
 import { EmptyState } from "../components/ui/EmptyState";
-import { listAccounts } from "../lib/data";
+import { listAccounts, listActivity, listAgents, listCosts, listMetrics, listPublications, listRevenues } from "../lib/data";
 import { supabaseConfigured } from "../lib/supabase";
-import type { Account } from "../lib/types";
+import { currentMonth, latestMetrics, summarize } from "../lib/money";
+import { fmtUsd } from "../lib/format";
+import type { Account, Agent, AuditEntry, Cost, MetricSnapshot, Publication, Revenue } from "../lib/types";
+
+const ACTION_LABEL: Record<string, string> = {
+  "account.create": "Cuenta creada", "account.update": "Cuenta editada", "account.delete": "Cuenta eliminada",
+  "content.create": "Idea creada", "content.review": "Enviada a revisión", "content.approved": "Pieza aprobada", "content.rejected": "Pieza rechazada", "content.archive": "Pieza archivada",
+  "publication.schedule": "Publicación programada", "publication.published": "Publicada", "publication.cancel": "Programación cancelada",
+  "cost.create": "Gasto añadido", "cost.delete": "Gasto borrado", "revenue.create": "Ingreso añadido", "revenue.delete": "Ingreso borrado", "metric.create": "Cifras apuntadas",
+};
+const describe = (e: AuditEntry) => {
+  const d = e.details as Record<string, unknown>;
+  const what = (d.title ?? d.name ?? d.description ?? d.source ?? "") as string;
+  return `${ACTION_LABEL[e.action] ?? e.action}${what ? `: ${what}` : ""}`;
+};
 
 export default function Overview() {
   const [accounts, setAccounts] = useState<Account[]>([]);
-  useEffect(() => { listAccounts().then(setAccounts).catch(() => setAccounts([])); }, []);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [pubs, setPubs] = useState<Publication[]>([]);
+  const [costs, setCosts] = useState<Cost[]>([]);
+  const [revenues, setRevenues] = useState<Revenue[]>([]);
+  const [metrics, setMetrics] = useState<MetricSnapshot[]>([]);
+  const [activity, setActivity] = useState<AuditEntry[]>([]);
+  useEffect(() => {
+    // Cada bloque falla por separado: si uno no carga, el resto se ve igual.
+    listAccounts().then(setAccounts).catch(() => setAccounts([]));
+    listAgents().then(setAgents).catch(() => undefined);
+    listPublications().then(setPubs).catch(() => undefined);
+    listCosts().then(setCosts).catch(() => undefined);
+    listRevenues().then(setRevenues).catch(() => undefined);
+    listMetrics().then(setMetrics).catch(() => undefined);
+    listActivity().then(setActivity).catch(() => undefined);
+  }, []);
+  const money = summarize(currentMonth(), revenues, costs, pubs);
+  const hasMoney = money.revenue > 0 || money.cost > 0;
+  const latest = [...latestMetrics(metrics).values()];
+  const total = (k: "followers" | "views") => { const v = latest.map((m) => m[k]).filter((x): x is number => x !== null); return v.length ? v.reduce((a, b) => a + b, 0).toLocaleString("es-ES") : null; };
+  const published = pubs.filter((p) => p.status === "published").length;
 
   const active = accounts.filter((a) => a.status === "active").length;
   const connected = accounts.filter((a) => a.connected).length;
@@ -20,7 +54,7 @@ export default function Overview() {
   const setup = [
     { done: supabaseConfigured, label: "Conectar la base de datos", hint: "Fase 3 · Supabase", to: "/settings" },
     { done: accounts.length > 0, label: "Crear la primera cuenta", hint: "Fase 3", to: "/accounts" },
-    { done: false, label: "Activar el primer agente", hint: "Fase 4 · Claude", to: "/agents" },
+    { done: agents.length > 0, label: "Activar el primer agente", hint: "Fase 4 · abre el chat de una cuenta (necesita la clave de Claude)", to: "/agents" },
     { done: connected > 0, label: "Conectar Instagram, TikTok o YouTube", hint: "Fase 6 · OAuth oficial", to: "/settings" },
   ];
 
@@ -29,17 +63,17 @@ export default function Overview() {
       <PageHeader n="01 · Overview" title="Central de operaciones" lead="El estado de todas tus cuentas, agentes y beneficios en un vistazo." />
 
       <Panel className="mb-6">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">
           <Stat label="Cuentas activas" value={accounts.length ? String(active) : null} accent="teal" />
-          <Stat label="Seguidores" value={null} />
-          <Stat label="Visualizaciones" value={null} />
-          <Stat label="Publicaciones" value={null} />
-          <Stat label="Ingresos" value={null} accent="gold" />
-          <Stat label="Gastos" value={null} />
-          <Stat label="Beneficio neto" value={null} accent="gold" />
+          <Stat label="Seguidores" value={total("followers")} />
+          <Stat label="Visualizaciones" value={total("views")} />
+          <Stat label="Publicaciones" value={pubs.length ? String(published) : null} hint="Confirmadas por API" />
+          <Stat label="Ingresos (mes)" value={hasMoney ? fmtUsd(money.revenue) : null} accent="gold" />
+          <Stat label="Gastos (mes)" value={hasMoney ? fmtUsd(money.cost) : null} />
+          <Stat label="Beneficio neto" value={hasMoney ? fmtUsd(money.net) : null} accent="gold" />
         </div>
         <p className="mt-6 border-t border-line pt-4 text-xs text-fog">
-          — significa sin datos todavía. Las cifras llegarán de las APIs oficiales y del registro de costes; nunca se muestran estimaciones como datos reales.
+          — significa sin datos todavía. Las cifras salen de lo que registras, del coste real de los agentes y, más adelante, de las APIs oficiales; nunca de estimaciones.
         </p>
       </Panel>
 
@@ -61,7 +95,18 @@ export default function Overview() {
         </Panel>
 
         <Panel title="Actividad reciente" className="lg:col-span-3">
-          <EmptyState icon={Activity} title="Sin actividad" body="Aquí aparecerán las tareas de los agentes, aprobaciones y publicaciones a medida que ocurran." />
+          {activity.length === 0 ? (
+            <EmptyState icon={Activity} title="Sin actividad" body="Aquí aparecerán las tareas de los agentes, aprobaciones y publicaciones a medida que ocurran." />
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {activity.map((e) => (
+                <li key={e.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1 truncate">{describe(e)}</span>
+                  <span className="shrink-0 text-xs text-fog">{e.actor === "agent" ? "Agente · " : ""}{new Date(e.createdAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       </div>
     </>

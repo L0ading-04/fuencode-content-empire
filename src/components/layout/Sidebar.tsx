@@ -1,11 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { NAV } from "../../lib/nav";
-import { LogOut } from "lucide-react";
+import { LogOut, FlaskConical } from "lucide-react";
+import { setDemo, useDemo } from "../../lib/demo";
 import { supabase, supabaseConfigured } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { session } = useAuth();
+  const demo = useDemo();
   return (
     <nav aria-label="Principal" className="flex h-full flex-col">
       <div className="px-5 pt-6 pb-8">
@@ -45,6 +47,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {supabaseConfigured ? "Base de datos conectada" : "Sin base de datos"}
         </p>
         <p className="mt-1 text-fog">Publicación: solo con tu aprobación</p>
+        <button onClick={() => { setDemo(!demo); onNavigate?.(); }} aria-pressed={demo}
+          className={`mt-3 flex w-full items-center justify-center gap-2 rounded-md border px-2 py-1.5 transition-colors ${demo ? "border-gold bg-gold/15 text-gold-2" : "border-line-strong text-fog-2 hover:text-paper"}`}>
+          <FlaskConical size={14} aria-hidden />{demo ? "Salir del modo demo" : "Modo demo (1 año)"}
+        </button>
         {session && (
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
             <span className="truncate text-fog-2" title={session.user.email}>{session.user.email}</span>

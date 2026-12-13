@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, FlaskConical } from "lucide-react";
+import { setDemo, useDemo } from "../../lib/demo";
 import { Sidebar } from "./Sidebar";
 
 export function Shell() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const demo = useDemo();
   return (
     <div className="flex min-h-full">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-coal-2/80 backdrop-blur lg:block">
@@ -28,7 +30,14 @@ export function Shell() {
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-        <main key={pathname} className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+        {demo && (
+          <div role="status" className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold/50 bg-gold px-4 py-2 text-sm font-semibold text-coal">
+            <FlaskConical size={16} aria-hidden />
+            MODO DEMO · datos inventados que simulan un año de uso. No se guarda nada.
+            <button onClick={() => setDemo(false)} className="rounded-md border border-coal/40 px-2 py-0.5 hover:bg-coal/10">Salir del modo demo</button>
+          </div>
+        )}
+        <main key={`${pathname}-${demo}`} className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
           <Outlet />
         </main>
       </div>

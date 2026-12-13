@@ -1,6 +1,7 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, ContentItem, ContentPatch, ContentStatus, Publication } from "./types";
+import type { Account, AccountInput, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue } from "./types";
 import { AGENT_DEFAULT_MODEL } from "./models";
+import { DEMO_READONLY, demoData, isDemo } from "./demo";
 
 // Capa de datos única. Sin Supabase configurado devuelve listas vacías y la
 // interfaz muestra estados vacíos. NUNCA devolver datos inventados.
@@ -38,6 +39,8 @@ export function accountToRow(a: AccountInput): Row {
 }
 
 function db() {
+  // En modo demo nada toca la base de datos: todas las escrituras se bloquean aquí.
+  if (isDemo()) throw new Error(DEMO_READONLY);
   if (!supabase) throw new Error("Base de datos no configurada");
   return supabase;
 }
@@ -54,6 +57,7 @@ async function audit(action: string, entityId: string | null, accountId: string 
 }
 
 export async function listAccounts(): Promise<Account[]> {
+  if (isDemo()) return demoData().accounts;
   if (!supabase) return [];
   const { data, error } = await supabase.from("accounts").select("*").order("created_at");
   fail(error);
@@ -61,6 +65,7 @@ export async function listAccounts(): Promise<Account[]> {
 }
 
 export async function getAccount(id: string): Promise<Account | null> {
+  if (isDemo()) return demoData().accounts.find((a) => a.id === id) ?? null;
   if (!supabase) return null;
   const { data, error } = await supabase.from("accounts").select("*").eq("id", id).maybeSingle();
   // Un id con formato inválido devuelve error de Postgres: se trata como "no encontrada".
@@ -90,6 +95,7 @@ export async function deleteAccount(id: string, name: string): Promise<void> {
 }
 
 export async function listAgentTasks(): Promise<AgentTask[]> {
+  if (isDemo()) return demoData().tasks;
   if (!supabase) return [];
   const { data, error } = await supabase.from("agent_tasks").select("*").order("created_at", { ascending: false }).limit(200);
   fail(error);
@@ -100,6 +106,7 @@ export async function listAgentTasks(): Promise<AgentTask[]> {
 }
 
 export async function listPublications(): Promise<Publication[]> {
+  if (isDemo()) return demoData().publications;
   if (!supabase) return [];
   const { data, error } = await supabase.from("publications").select("*").order("scheduled_at");
   fail(error);
@@ -128,6 +135,7 @@ export function rowToAgent(r: Row): Agent {
 }
 
 export async function listAgents(): Promise<Agent[]> {
+  if (isDemo()) return demoData().agents;
   if (!supabase) return [];
   const { data, error } = await supabase.from("agents").select("*").order("created_at");
   fail(error);
@@ -136,6 +144,7 @@ export async function listAgents(): Promise<Agent[]> {
 
 /** Agente responsable de la cuenta; se crea la primera vez (uno por cuenta). */
 export async function getOrCreateAccountAgent(account: Account): Promise<Agent> {
+  if (isDemo()) { const a = demoData().agents.find((x) => x.accountId === account.id); if (a) return a; throw new Error(DEMO_READONLY); }
   const q = () => db().from("agents").select("*").eq("account_id", account.id).eq("role", "account").maybeSingle();
   const { data, error } = await q();
   fail(error);
@@ -163,12 +172,14 @@ export async function updateAgent(id: string, patch: Partial<Pick<Agent, "model"
 }
 
 export async function getAgentSpend(agentId: string): Promise<AgentSpend> {
+  if (isDemo()) { const acc = demoData().agents.find((a) => a.id === agentId)?.accountId; const ts = demoData().tasks.filter((t) => t.accountId === acc); const today = new Date().toISOString().slice(0, 10); const sumT = (xs: AgentTask[]) => Math.round(xs.reduce((s, t) => s + t.costUsd, 0) * 100) / 100; return { todayUsd: sumT(ts.filter((t) => (t.startedAt ?? "").startsWith(today))), monthUsd: sumT(ts) }; }
   const { data, error } = await db().rpc("agent_spend", { p_agent: agentId }).single<{ today_usd: number; month_usd: number }>();
   fail(error);
   return { todayUsd: Number(data?.today_usd ?? 0), monthUsd: Number(data?.month_usd ?? 0) };
 }
 
 export async function listAgentMessages(accountId: string): Promise<AgentMessage[]> {
+  if (isDemo()) return demoData().messages[accountId] ?? [];
   if (!supabase) return [];
   const { data, error } = await supabase.from("agent_messages").select("id,role,content,cost_usd,created_at").eq("account_id", accountId).order("created_at").limit(200);
   fail(error);
@@ -219,6 +230,7 @@ function contentPatchToRow(p: ContentPatch): Row {
 }
 
 export async function listContent(): Promise<ContentItem[]> {
+  if (isDemo()) return demoData().content;
   if (!supabase) return [];
   const { data, error } = await supabase.from("content_items").select("*").neq("status", "archived").order("updated_at", { ascending: false });
   fail(error);
@@ -264,6 +276,7 @@ export async function decideContent(item: ContentItem, decision: Approval["decis
 }
 
 export async function latestApproval(itemId: string): Promise<Approval | null> {
+  if (isDemo()) return null;
   const { data, error } = await db().from("approvals").select("*").eq("content_item_id", itemId).order("decided_at", { ascending: false }).limit(1);
   fail(error);
   const r = data?.[0];
@@ -302,4 +315,114 @@ export async function cancelPublication(pub: Publication): Promise<void> {
   const { error } = await db().from("publications").delete().eq("id", pub.id);
   fail(error);
   await audit("publication.cancel", pub.id, pub.accountId, { title: pub.title });
+}
+
+// ---------------------------------------------------------------------------
+// Ingresos, costes, métricas y actividad (Fase 7)
+
+const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+
+function checkAmount(amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("El importe debe ser mayor que 0");
+  if (amount > 1_000_000) throw new Error("Importe demasiado alto: revisa la cifra");
+}
+
+export async function listCosts(): Promise<Cost[]> {
+  if (isDemo()) return demoData().costs;
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("costs").select("*").order("occurred_on", { ascending: false });
+  fail(error);
+  return (data ?? []).map((r) => ({
+    id: r.id, accountId: r.account_id, agentTaskId: r.agent_task_id, category: r.category,
+    description: r.description, amountUsd: Number(r.amount_usd), occurredOn: r.occurred_on,
+  }));
+}
+
+/** Gasto manual (herramientas, voz, vídeo...). El coste de IA lo registra el agente solo. */
+export async function addCost(input: { accountId: string | null; category: Exclude<CostCategory, "ai">; description: string; amountUsd: number; occurredOn: string }): Promise<Cost> {
+  checkAmount(input.amountUsd);
+  if (!input.description.trim()) throw new Error("Describe el gasto");
+  if (!isDay(input.occurredOn)) throw new Error("Fecha no válida");
+  const { data, error } = await db().from("costs").insert({
+    account_id: input.accountId, category: input.category, description: input.description.trim(),
+    amount_usd: input.amountUsd, occurred_on: input.occurredOn,
+  }).select().single();
+  fail(error);
+  await audit("cost.create", data.id, input.accountId, { amount_usd: input.amountUsd, description: input.description });
+  return { id: data.id, accountId: data.account_id, agentTaskId: null, category: data.category, description: data.description, amountUsd: Number(data.amount_usd), occurredOn: data.occurred_on };
+}
+
+export async function deleteCost(c: Cost): Promise<void> {
+  if (c.agentTaskId) throw new Error("Los costes de los agentes se registran solos y no se borran");
+  const { error } = await db().from("costs").delete().eq("id", c.id);
+  fail(error);
+  await audit("cost.delete", c.id, c.accountId, { amount_usd: c.amountUsd, description: c.description });
+}
+
+export async function listRevenues(): Promise<Revenue[]> {
+  if (isDemo()) return demoData().revenues;
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("revenues").select("*").order("occurred_on", { ascending: false });
+  fail(error);
+  return (data ?? []).map((r) => ({ id: r.id, accountId: r.account_id, source: r.source, amountUsd: Number(r.amount_usd), occurredOn: r.occurred_on }));
+}
+
+export async function addRevenue(input: { accountId: string; source: string; amountUsd: number; occurredOn: string }): Promise<Revenue> {
+  checkAmount(input.amountUsd);
+  if (!input.accountId) throw new Error("Elige la cuenta");
+  if (!input.source.trim()) throw new Error("Indica de dónde viene el ingreso");
+  if (!isDay(input.occurredOn)) throw new Error("Fecha no válida");
+  const { data, error } = await db().from("revenues").insert({
+    account_id: input.accountId, source: input.source.trim(), amount_usd: input.amountUsd, occurred_on: input.occurredOn,
+  }).select().single();
+  fail(error);
+  await audit("revenue.create", data.id, input.accountId, { amount_usd: input.amountUsd, source: input.source });
+  return { id: data.id, accountId: data.account_id, source: data.source, amountUsd: Number(data.amount_usd), occurredOn: data.occurred_on };
+}
+
+export async function deleteRevenue(r: Revenue): Promise<void> {
+  const { error } = await db().from("revenues").delete().eq("id", r.id);
+  fail(error);
+  await audit("revenue.delete", r.id, r.accountId, { amount_usd: r.amountUsd, source: r.source });
+}
+
+export async function listMetrics(): Promise<MetricSnapshot[]> {
+  if (isDemo()) return demoData().metrics;
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("metrics").select("*").is("publication_id", null).order("captured_on");
+  fail(error);
+  return (data ?? []).map((r) => ({
+    id: r.id, accountId: r.account_id, capturedOn: r.captured_on, source: r.source,
+    followers: num(r.followers), views: num(r.views), likes: num(r.likes), comments: num(r.comments), shares: num(r.shares),
+  }));
+}
+
+/** Foto de métricas de la cuenta copiada a mano del panel de la red. Se marca como "manual". */
+export async function addMetric(input: Omit<MetricSnapshot, "id" | "source">): Promise<MetricSnapshot> {
+  if (!isDay(input.capturedOn)) throw new Error("Fecha no válida");
+  const vals = [input.followers, input.views, input.likes, input.comments, input.shares];
+  if (vals.every((v) => v === null)) throw new Error("Rellena al menos una cifra");
+  if (vals.some((v) => v !== null && (!Number.isInteger(v) || v < 0))) throw new Error("Las cifras deben ser números enteros positivos");
+  const { data, error } = await db().from("metrics").insert({
+    account_id: input.accountId, captured_on: input.capturedOn, source: "manual",
+    followers: input.followers, views: input.views, likes: input.likes, comments: input.comments, shares: input.shares,
+  }).select().single();
+  fail(error);
+  await audit("metric.create", data.id, input.accountId, { captured_on: input.capturedOn });
+  return { ...input, id: data.id, source: "manual" };
+}
+
+export async function deleteMetric(m: MetricSnapshot): Promise<void> {
+  if (m.source !== "manual") throw new Error("Las métricas de la API no se borran a mano");
+  const { error } = await db().from("metrics").delete().eq("id", m.id);
+  fail(error);
+}
+
+export async function listActivity(limit = 12): Promise<AuditEntry[]> {
+  if (isDemo()) return demoData().activity.slice(0, limit);
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(limit);
+  fail(error);
+  return (data ?? []).map((r) => ({ id: r.id, accountId: r.account_id, actor: r.actor, action: r.action, details: r.details ?? {}, createdAt: r.created_at }));
 }
