@@ -4,7 +4,7 @@
 // - Mientras está activo se ve un aviso fijo "MODO DEMO" en todas las pantallas.
 // - En modo demo todas las escrituras se bloquean (ver data.ts) y al salir se ven los datos reales.
 import { useSyncExternalStore } from "react";
-import type { Account, Agent, AgentMessage, AgentTask, AuditEntry, ContentItem, Cost, MetricSnapshot, Publication, Revenue, VideoStat } from "./types";
+import type { Account, Agent, AgentMessage, AgentTask, Approval, AuditEntry, ContentItem, Cost, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
 import type { PlatformId } from "./platforms";
 import { PIPELINE_STEPS } from "./agents";
 
@@ -163,4 +163,31 @@ function build(now: number): DemoData {
   acts.forEach(([action, title, h], i) => activity.push({ id: 900000 + i, accountId: PLANS[i % PLANS.length].id, actor: action.startsWith("publication.published") || action.startsWith("metric") ? "agent" : "user", action, details: { title }, createdAt: iso(now - h * 3600_000) }));
 
   return { accounts, agents, tasks: tasks.sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "")), publications, content, costs, revenues, metrics, activity, messages, videos };
+}
+
+/** Detalle simulado de un vídeo demo (guion, aprobación, curva de vistas). Determinista por vídeo. */
+export function demoVideoDetail(pubId: string): VideoDetail {
+  const d = demoData();
+  const v = d.videos.find((x) => x.publication.id === pubId);
+  if (!v) return { content: null, approval: null, viewsHistory: [], costUsd: null };
+  let seed = 0; for (const ch of pubId) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = rng(seed || 1);
+  const pub = v.publication;
+  const at = new Date(pub.publishedAt!).getTime();
+  const created = new Date(at - (2 + Math.floor(r() * 3)) * 86_400_000).toISOString();
+  const content: ContentItem = {
+    id: `demo-cnt-${pubId}`, accountId: pub.accountId, title: pub.title, stage: 12, status: "approved",
+    idea: `Vídeo corto sobre "${pub.title}". Gancho fuerte en los 2 primeros segundos y dato sorprendente al final.`,
+    script: `GANCHO (0-3 s): ¿Sabías esto sobre ${pub.title.split(":")[0].toLowerCase()}?\nDESARROLLO (3-45 s): tres datos rápidos con imágenes de apoyo y subtítulos grandes.\nGIRO (45-55 s): el detalle que casi nadie conoce.\nCIERRE (55-60 s): "Síguenos para la parte 2".`,
+    visualPrompts: ["Plano cenital, luz fría, estilo documental", "Primer plano con grano de película", "Texto grande en pantalla, fondo oscuro"],
+    createdAt: created, updatedAt: pub.publishedAt!,
+  };
+  const approval: Approval = { id: pub.approvalId ?? `demo-ap-${pubId}`, contentItemId: content.id, decision: "approved", note: r() < 0.5 ? "Aprobado. Buen gancho." : "Aprobado con el cambio de título.", decidedAt: new Date(at - 6 * 3600_000).toISOString() };
+  const days = Math.max(2, Math.min(14, Math.round((Date.now() - at) / 86_400_000)));
+  const viewsHistory = Array.from({ length: days + 1 }, (_, i) => {
+    const k = i / days; const curve = 1 - Math.pow(1 - k, 2.6);
+    return { d: new Date(at + i * 86_400_000).toISOString().slice(0, 10), v: Math.round(v.views * curve) };
+  });
+  const costUsd = Math.round(d.costs.filter((c) => c.agentTaskId === `demo-task-${pubId}`).reduce((s, c) => s + c.amountUsd, 0) * 100) / 100;
+  return { content, approval, viewsHistory, costUsd: costUsd || null };
 }

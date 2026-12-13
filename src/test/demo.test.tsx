@@ -51,4 +51,16 @@ describe("modo demo", () => {
     expect(await screen.findByText(/^\d+ vídeos$/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ver más vídeos" })).toBeTruthy();
   });
+  it("al pulsar un vídeo abre su ficha con cifras, guion y aprobación", async () => {
+    setDemo(true);
+    renderAt("/accounts/demo-a1");
+    const first = (await screen.findAllByRole("button", { name: /^Ver detalle:/ }))[0];
+    fireEvent.click(first);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Me gusta")).toBeTruthy();
+    expect(await within(dialog).findByText(/GANCHO/)).toBeTruthy();
+    expect(within(dialog).getByText(/^Aprobado el/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

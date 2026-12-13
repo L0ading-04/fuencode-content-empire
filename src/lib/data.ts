@@ -1,7 +1,7 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoStat } from "./types";
+import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
 import { AGENT_DEFAULT_MODEL } from "./models";
-import { DEMO_READONLY, demoData, isDemo } from "./demo";
+import { DEMO_READONLY, demoData, demoVideoDetail, isDemo } from "./demo";
 
 // Capa de datos única. Sin Supabase configurado devuelve listas vacías y la
 // interfaz muestra estados vacíos. NUNCA devolver datos inventados.
@@ -458,4 +458,19 @@ export async function listVideoStats(): Promise<VideoStat[]> {
       retentionPct: typeof ret?.avg_pct === "number" ? ret.avg_pct : null, capturedOn: m.captured_on as string, source: m.source as string,
     }];
   });
+}
+
+/** Detalle de un vídeo publicado: su pieza de Content Studio, la aprobación y la evolución de vistas. */
+export async function getVideoDetail(pub: Publication): Promise<VideoDetail> {
+  if (isDemo()) return demoVideoDetail(pub.id);
+  if (!supabase) return { content: null, approval: null, viewsHistory: [], costUsd: null };
+  const [contentRes, historyRes] = await Promise.all([
+    pub.contentItemId ? supabase.from("content_items").select("*").eq("id", pub.contentItemId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    supabase.from("metrics").select("captured_on, views").eq("publication_id", pub.id).order("captured_on"),
+  ]);
+  fail(contentRes.error); fail(historyRes.error);
+  const content = contentRes.data ? rowToContent(contentRes.data as Row) : null;
+  const approval = content ? await latestApproval(content.id) : null;
+  const viewsHistory = (historyRes.data ?? []).filter((r) => r.views !== null).map((r) => ({ d: r.captured_on as string, v: Number(r.views) }));
+  return { content, approval, viewsHistory, costUsd: null };
 }

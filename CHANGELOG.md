@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 · 2026-12-13 · Ficha de cada vídeo
+- Al pulsar un vídeo (perfil, Overview, Analytics) se abre su ficha: vistas, me gusta, comentarios, compartidos, interacción, % visto, veces la media de la cuenta, evolución de vistas, fechas, coste de producción, aprobación y la idea y guion de Content Studio.
+- Datos reales vía `getVideoDetail` (pieza enlazada, última aprobación, métricas por publicación); en modo demo, detalle simulado y marcado DEMO.
+- `Sparkline` pasa a `ui/` y se comparte; `fmtCompact` pasa a `lib/format`.
+
 ## 0.11.0 · 2026-12-13 · Perfiles de cuenta rediseñados
 - Perfil tipo red social: portada, foto de perfil, nombre, @usuario y acciones; cifras de la cuenta (seguidores, vistas, vídeos, interacción, ingresos y beneficio del mes).
 - Pestañas: Vídeos (cuadrícula 9:16 de 2 a 5 columnas, orden recientes/más vistos), Rendimiento (evolución de seguidores, dinero por mes, mejores vídeos), Agente, Estrategia y Configurar.
