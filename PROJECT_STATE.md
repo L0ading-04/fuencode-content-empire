@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** 4 terminada · **Siguiente:** activar la clave de Claude y probar el chat real; después Fase 5
+**Fase actual:** 5 (parte manual) terminada · **Siguiente:** clave de Claude (Thomas, ~15-16 dic) y prueba real del chat; después Fase 6
 **Última actualización:** 2026-12-13
 
 ## Terminado y verificado
@@ -12,6 +12,8 @@
   - Edge Function `agent-chat` desplegada (verify_jwt). Herramientas sobre datos reales, guarda ideas/guiones como borrador, memoria del agente, presupuestos, coste por mensaje, audit_log. No puede publicar.
   - Chat en la pestaña "Agente" de cada cuenta; página Agentes con gasto real; Ajustes > Presupuestos y agentes.
 
+- Fase 5 (sin IA): Content Studio con ideas, guiones, prompts, etapas, revisión, aprobación registrada y programación. Migración `content_review` aplicada (triggers de aprobación y publicación). Voz, vídeo y subtítulos quedan para el worker FFmpeg.
+
 ## Producción
 - App: https://l0ading-04.github.io/fuencode-content-empire/ (deploy en cada push a `main`, con pruebas).
 - Supabase Auth: registros nuevos desactivados; único usuario Thomas.
@@ -20,10 +22,12 @@
 ## Pendiente
 - Secreto `ANTHROPIC_API_KEY` en Supabase (Thomas lo pega él en Edge Functions > Secrets; nunca en el chat). Sin él el chat muestra "falta la clave".
 - Prueba real del chat con el navegador integrado del PC de Thomas.
-- Fase 5: Content Studio.
+- Fase 5b: voz en off, montaje FFmpeg y subtítulos (worker).
+- Fase 6: conectar Instagram, TikTok y YouTube y publicar lo programado.
 
 ## Errores conocidos
 - El entorno de Claude no llega a supabase.co: las pruebas reales se hacen en el navegador del PC de Thomas.
 
 ## Pruebas ejecutadas (Fase 4)
+- Fase 5: `npm test` 34/34; `supabase/tests/content_review.sql` 5/5.
 - `npm run build` OK; `npm test` 29/29; `deno check` de la función OK; `deno test` de precios 2/2.

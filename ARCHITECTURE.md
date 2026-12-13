@@ -45,3 +45,10 @@ métricas, avisos            voz, montaje, subtítulos
 - Antes de cada mensaje comprueba el presupuesto diario y mensual (`public.agent_spend`); si se supera, responde 402 y no llama a Claude.
 - Cada mensaje crea una `agent_task` con coste real (tokens × precio de `prices.ts`), una fila en `costs` y, si hubo acciones, en `audit_log`.
 - Secreto `ANTHROPIC_API_KEY` solo en Supabase (Edge Function secrets); sin él la función responde 503 `missing_key`.
+
+## Content Studio (Fase 5)
+- `content_items` recorre las 12 etapas. Estados: in_progress → in_review → approved/rejected. Editar una pieza revisada la devuelve a in_progress (hay que volver a aprobarla).
+- Aprobación = fila en `approvals` (insertar sí; editar o borrar no, revocado a `authenticated`).
+- Trigger `private.check_publication`: programar exige una aprobación **positiva de la misma pieza**; desde el navegador nunca se puede poner `published`/`failed`, `external_id` ni `published_at` (solo `service_role`, Fase 6). `private.protect_published` impide borrar lo publicado.
+- "Programada" no publica nada hasta la Fase 6 (conexión de cuentas + worker).
+- Pruebas SQL: `supabase/tests/content_review.sql` (5/5 en el proyecto real, con rollback).

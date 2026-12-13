@@ -13,7 +13,7 @@ import type { Publication, PublicationStatus } from "../lib/types";
 
 const STATUS: { s: PublicationStatus; label: string; cls: string }[] = [
   { s: "pending_approval", label: "Pendiente de aprobación", cls: "bg-paper" },
-  { s: "scheduled", label: "Programada", cls: "bg-gold" },
+  { s: "scheduled", label: "Programada (aún no se publica sola: Fase 6)", cls: "bg-gold" },
   { s: "published", label: "Publicada (confirmada por API)", cls: "bg-teal" },
   { s: "draft", label: "Borrador", cls: "bg-fog" },
 ];
@@ -64,7 +64,7 @@ export default function Calendar() {
             return (
               <div key={d.toISOString()} data-testid="cal-day" className={`border-r border-b border-line p-2 last:border-r-0 ${view === "week" ? "min-h-56" : "min-h-24"} ${outside ? "bg-coal-2/60" : ""}`}>
                 <p className={`num inline-grid size-7 place-items-center rounded-full text-sm ${isToday ? "bg-teal font-semibold text-coal" : outside ? "text-fog/50" : "text-fog-2"}`}>{d.getDate()}</p>
-                {items.map((p) => <p key={p.id} className="mt-1 truncate rounded bg-graphite-2 px-1.5 py-1 text-xs">{p.title}</p>)}
+                {items.map((p) => <p key={p.id} title={STATUS.find((x) => x.s === p.status)?.label} className="mt-1 flex items-center gap-1.5 truncate rounded bg-graphite-2 px-1.5 py-1 text-xs"><span className={`size-2 shrink-0 rounded-full ${STATUS.find((x) => x.s === p.status)?.cls ?? "bg-fog"}`} /><span className="truncate">{p.title}</span></p>)}
               </div>
             );
           })}

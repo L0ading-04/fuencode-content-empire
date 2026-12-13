@@ -6,7 +6,7 @@ import { LANGUAGES, SUGGESTED_NICHES } from "../lib/niches";
 import { supabaseConfigured } from "../lib/supabase";
 import type { AccountInput, AccountStatus } from "../lib/types";
 
-const field = "w-full rounded-lg border border-line bg-coal-2 px-3 py-2 text-paper placeholder:text-fog/60 focus:border-gold/60 focus:outline-none";
+export const field = "w-full rounded-lg border border-line bg-coal-2 px-3 py-2 text-paper placeholder:text-fog/60 focus:border-gold/60 focus:outline-none";
 
 const STATUSES: { value: AccountStatus; label: string }[] = [
   { value: "draft", label: "Borrador" },
