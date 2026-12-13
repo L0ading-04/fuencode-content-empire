@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+// Estas pruebas cubren el modo sin base de datos.
+vi.mock("../lib/supabase", () => ({ supabase: null, supabaseConfigured: false }));
 import App from "../App";
 import { NAV } from "../lib/nav";
 

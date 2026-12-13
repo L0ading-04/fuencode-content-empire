@@ -31,3 +31,17 @@ describe("plataformas", () => {
     expect(PLATFORMS.map((p) => p.id)).toEqual(["instagram", "tiktok", "youtube"]);
   });
 });
+
+import { accountToRow, rowToAccount } from "../lib/data";
+
+describe("mapeo de cuentas", () => {
+  it("limpia espacios y la @ del usuario", () => {
+    const row = accountToRow({ name: "  Curiosidades ", handle: "@curio", platform: "youtube", niche: " x ", language: "en", audience: "", strategy: "", status: "active" });
+    expect(row).toMatchObject({ name: "Curiosidades", handle: "curio", niche: "x", platform: "youtube" });
+    expect(row).not.toHaveProperty("owner_id");
+  });
+  it("convierte la fila de la base de datos", () => {
+    const a = rowToAccount({ id: "1", name: "N", handle: null, platform: "instagram", status: "draft", connected: null, created_at: "2026-01-01" });
+    expect(a).toMatchObject({ id: "1", handle: "", connected: false, createdAt: "2026-01-01", language: "es" });
+  });
+});

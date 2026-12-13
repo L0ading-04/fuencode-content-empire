@@ -13,7 +13,7 @@ Central de operaciones para gestionar cuentas de **Instagram, TikTok y YouTube**
 - Vite 5 + React 18 + TypeScript estricto + Tailwind 4 (`@theme` en `src/index.css`).
 - react-router-dom 6 con `HashRouter` (hosting estático sin reescrituras).
 - lucide-react para iconos.
-- Supabase (Postgres + RLS, Auth, Storage, Edge Functions) desde la Fase 3.
+- Supabase (Postgres + RLS, Auth, Storage, Edge Functions): proyecto `fjririayickqbwadbxpv`. Migraciones en `supabase/migrations/` (nunca editar una aplicada); pruebas de RLS en `supabase/tests/rls.sql`.
 - n8n para tareas programadas, worker Python + FFmpeg para vídeo, Claude API para agentes.
 - Pruebas: Vitest + Testing Library (`npm test`); verificación visual con Playwright.
 

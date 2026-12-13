@@ -30,7 +30,7 @@ export default function Settings() {
       {tab === "models" && <Models />}
       {tab === "budgets" && <Budgets />}
       {tab === "security" && <Security />}
-      {tab === "users" && <Panel title="Usuarios"><p className="text-sm text-fog-2">El acceso será solo tuyo, con Supabase Auth (Fase 3). La gestión de más usuarios y roles se añadirá cuando la necesites.</p></Panel>}
+      {tab === "users" && <Panel title="Usuarios"><p className="text-sm text-fog-2">El acceso es con Supabase Auth y cada usuario solo ve sus datos. Tras crear tu acceso conviene desactivar los registros nuevos en Supabase. La gestión de más usuarios y roles se añadirá cuando la necesites.</p></Panel>}
     </>
   );
 }
@@ -103,8 +103,9 @@ const SECURITY: [string, boolean][] = [
   ["Solo claves públicas de Supabase en el navegador", true],
   ["Publicación siempre con aprobación humana", true],
   ["Secretos (Claude, tokens OAuth) en Edge Functions, nunca en el cliente", false],
-  ["Separación de datos por cuenta con RLS", false],
-  ["Registro de acciones (audit log)", false],
+  ["Separación de datos por usuario y cuenta con RLS (probado)", true],
+  ["Registro de acciones sobre cuentas (audit log)", true],
+  ["Acceso solo con sesión iniciada (Supabase Auth)", true],
   ["Límites de consumo por agente", false],
 ];
 
