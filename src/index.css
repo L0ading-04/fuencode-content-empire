@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* Identidad: dark premium. Carbón y grafito con profundidad, oro y blanco
+   para jerarquía, turquesa SOLO para estados activos. */
+@theme {
+  --color-coal: #0a0b0d;
+  --color-coal-2: #0f1114;
+  --color-graphite: #15181c;
+  --color-graphite-2: #1b1f24;
+  --color-graphite-3: #242a31;
+  --color-line: #262b32;
+  --color-line-strong: #343b44;
+  --color-fog: #8d96a3;
+  --color-fog-2: #b7bec8;
+  --color-paper: #f4f1ea;
+  --color-gold: #c9a45c;
+  --color-gold-2: #e3c88f;
+  --color-gold-deep: #8a6b2f;
+  --color-teal: #2dd4bf;
+  --color-teal-deep: #0f766e;
+  --color-warn: #f0b429;
+  --color-bad: #ef6b5b;
+
+  --color-ig: #e1306c;
+  --color-tt: #25f4ee;
+  --color-yt: #ff3d3d;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(201 164 92 / 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(45 212 191 / 0.04), transparent 60%),
+    var(--color-coal);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Superficie con profundidad: borde fino + luz superior sutil. */
+.surface {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--color-graphite);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 20px 40px -24px rgb(0 0 0 / 0.6);
+}
+
+.hairline { border-color: var(--color-line); }
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection { background: rgb(201 164 92 / 0.35); }
+
+* { scrollbar-width: thin; scrollbar-color: var(--color-graphite-3) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
