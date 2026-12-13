@@ -1,0 +1,14 @@
+# Roadmap
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Auditoría y arquitectura | ✅ Hecha |
+| 2 | Dashboard visual y navegación funcional | ✅ Hecha (en revisión) |
+| 3 | Base de datos (Supabase), Auth y gestión de cuentas | ⏳ Siguiente |
+| 4 | Agentes, tareas estructuradas, chat por cuenta con datos reales, presupuestos | |
+| 5 | Content Studio: ideas, guiones, prompts, voz, montaje FFmpeg, subtítulos, revisión | |
+| 6 | Instagram, TikTok y YouTube: OAuth, publicación con aprobación, métricas | |
+| 7 | Analítica, ingresos, costes y rentabilidad | |
+| 8 | Automatización programada (n8n), pruebas end-to-end y despliegue | |
+
+Criterio de cierre de cada fase: skill `close-phase` (build + tests + qa-audit + documentos actualizados).
