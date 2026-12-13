@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** 3 terminada (pendiente de revisión, PR en borrador) · **Siguiente:** Fase 4
+**Fase actual:** 3 terminada y fusionada · **Siguiente:** Fase 4
 **Última actualización:** 2026-12-13
 
 ## Terminado y verificado
@@ -13,13 +13,16 @@
   - Login con Supabase Auth (email y contraseña); toda la app exige sesión.
   - Cuentas: crear, listar, filtrar, ver ficha, configurar y eliminar, conectado a la base de datos vía `src/lib/data.ts`, con registro en `audit_log`.
 
+## Producción
+- App publicada en GitHub Pages: https://l0ading-04.github.io/fuencode-content-empire/ (workflow `.github/workflows/deploy.yml` en cada push a `main`, ejecuta las pruebas antes).
+- Supabase Auth: Site URL = esa dirección; registros nuevos DESACTIVADOS; un único usuario (Thomas), email confirmado y login probado.
+- El repositorio es público (decisión pendiente de Thomas si quiere hacerlo privado; Pages en privado requiere plan de pago).
+
 ## Pendiente
-- Thomas: crear su acceso en la app y después desactivar registros nuevos (Supabase > Authentication > Sign In / Providers > "Allow new users to sign up").
 - Fase 4: agentes, tareas, chat por cuenta, presupuestos (Edge Functions + Claude).
-- Hosting (GitHub Pages en repo privado requiere plan de pago; alternativa Cloudflare Pages).
 
 ## Errores conocidos
-- Ninguno conocido. No se ha podido hacer una prueba de extremo a extremo contra Supabase desde el entorno de Claude (red bloqueada a supabase.co): falta la prueba manual de Thomas.
+- Ninguno conocido. El entorno de Claude no llega a supabase.co: las pruebas reales se hacen con el navegador integrado del PC de Thomas.
 - Aviso del linter de rendimiento "índices sin usar": normal en una base de datos vacía.
 
 ## Última tarea
