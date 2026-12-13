@@ -44,6 +44,8 @@ export interface Publication {
   scheduledAt: string | null;
   /** Solo se rellena cuando la API de la plataforma confirma la publicación. */
   publishedAt: string | null;
+  contentItemId: string | null;
+  approvalId: string | null;
 }
 
 /** Campos editables de una cuenta (formulario crear/configurar). */
@@ -92,3 +94,29 @@ export interface AgentReply {
 }
 
 export interface AgentSpend { todayUsd: number; monthUsd: number }
+
+export type ContentStatus = "in_progress" | "in_review" | "approved" | "rejected" | "archived";
+
+/** Pieza de contenido que recorre las 12 etapas del pipeline. */
+export interface ContentItem {
+  id: string;
+  accountId: string;
+  title: string;
+  stage: number; // 1-12
+  status: ContentStatus;
+  idea: string;
+  script: string;
+  visualPrompts: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ContentPatch = Partial<Pick<ContentItem, "title" | "stage" | "idea" | "script" | "visualPrompts">>;
+
+export interface Approval {
+  id: string;
+  contentItemId: string;
+  decision: "approved" | "rejected";
+  note: string;
+  decidedAt: string;
+}

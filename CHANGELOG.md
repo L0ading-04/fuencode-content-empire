@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · 2026-12-13 · Fase 5 (parte manual)
+- Content Studio real: crear ideas, editar guion y prompts visuales, mover por las 12 etapas, filtrar por cuenta, archivar.
+- Revisión humana: enviar a revisión, aprobar o rechazar con nota (registrado en `approvals` y `audit_log`).
+- Programar piezas aprobadas en el calendario y cancelar la programación. El calendario muestra el estado de cada publicación.
+- Base de datos: programar solo con aprobación positiva de la misma pieza; el navegador no puede marcar nada como publicado.
+- Pruebas: 34 en Vitest, 5 de SQL del flujo de aprobación.
+
 ## 0.4.0 · 2026-12-13 · Fase 4
 - Agente por cuenta con chat en la ficha: responde con datos reales, guarda ideas y guiones como borrador y recuerda notas.
 - Edge Function `agent-chat` con Claude, presupuestos diario y mensual, coste por mensaje y registro de acciones.

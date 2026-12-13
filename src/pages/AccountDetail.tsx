@@ -16,7 +16,7 @@ import type { Account } from "../lib/types";
 
 const PENDING = {
   stats: { icon: BarChart3, body: "Seguidores, visualizaciones, retención e interacciones desde la API oficial (Fase 7)." },
-  content: { icon: Film, body: "Vídeos publicados y en producción de esta cuenta (Fase 5)." },
+  content: { icon: Film, body: "Las ideas, guiones y piezas de esta cuenta se gestionan en Content Studio (filtra por la cuenta)." },
   calendar: { icon: CalendarDays, body: "Publicaciones programadas de esta cuenta." },
   goals: { icon: Target, body: "Metas de crecimiento y monetización con su progreso." },
   money: { icon: Wallet, body: "Ingresos, gasto por vídeo y rentabilidad de la cuenta (Fase 7)." },
