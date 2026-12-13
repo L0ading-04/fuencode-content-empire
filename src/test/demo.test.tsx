@@ -1,0 +1,46 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+// Base de datos "conectada" pero vigilada: en modo demo no se debe tocar nunca.
+const sb = vi.hoisted(() => ({ from: vi.fn(() => { throw new Error("no debería llamarse"); }), rpc: vi.fn(), functions: { invoke: vi.fn() }, auth: { signOut: vi.fn() } }));
+vi.mock("../lib/supabase", () => ({ supabase: sb, supabaseConfigured: true }));
+vi.mock("../lib/auth", () => ({ useAuth: () => ({ session: { user: { email: "t@example.com" } }, loading: false }) }));
+
+import App from "../App";
+import { createAccount, listAccounts, listPublications } from "../lib/data";
+import { DEMO_READONLY, demoData, setDemo } from "../lib/demo";
+import { emptyAccountInput } from "../lib/types";
+
+const renderAt = (path: string) => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[path]}><App /></MemoryRouter>);
+afterEach(() => setDemo(false));
+
+describe("modo demo", () => {
+  it("genera un año coherente: publicadas con confirmación y programadas en el futuro", () => {
+    const d = demoData();
+    expect(d.accounts.length).toBe(5);
+    const pub = d.publications.filter((p) => p.status === "published");
+    expect(pub.length).toBeGreaterThan(800);
+    expect(pub.every((p) => p.publishedAt && p.publishedAt < new Date().toISOString())).toBe(true);
+    expect(d.publications.filter((p) => p.status === "scheduled").every((p) => !p.publishedAt)).toBe(true);
+    expect(d.revenues.length).toBeGreaterThan(20);
+  });
+
+  it("lee datos demo sin tocar la base de datos y bloquea las escrituras", async () => {
+    setDemo(true);
+    expect((await listAccounts()).length).toBe(5);
+    expect((await listPublications()).length).toBeGreaterThan(0);
+    await expect(createAccount(emptyAccountInput())).rejects.toThrow(DEMO_READONLY);
+    expect(sb.from).not.toHaveBeenCalled();
+  });
+
+  it("se activa desde el menú, muestra el aviso y se puede salir", async () => {
+    renderAt("/");
+    const nav = screen.getAllByRole("navigation", { name: "Principal" })[0];
+    fireEvent.click(within(nav).getByRole("button", { name: /Modo demo/ }));
+    expect(await screen.findByText(/MODO DEMO/)).toBeTruthy();
+    expect(await screen.findByText("5")).toBeTruthy(); // cuentas activas
+    fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Salir del modo demo" }));
+    expect(screen.queryByText(/MODO DEMO/)).toBeNull();
+  });
+});

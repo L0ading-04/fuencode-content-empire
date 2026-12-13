@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 · 2026-12-13 · Fase 7 y modo demo
+- Ingresos y costes reales por mes y por cuenta: neto, coste por vídeo publicado, margen. Alta y borrado de ingresos y gastos manuales.
+- Analítica: cifras por cuenta apuntadas a mano (marcadas "manual"), comparativa e historial.
+- Overview con cifras reales y actividad reciente del registro de acciones.
+- Modo demo: un año simulado, solo en memoria, con aviso fijo y escrituras bloqueadas.
+- Pruebas: 44 en Vitest.
+
 ## 0.5.0 · 2026-12-13 · Fase 5 (parte manual)
 - Content Studio real: crear ideas, editar guion y prompts visuales, mover por las 12 etapas, filtrar por cuenta, archivar.
 - Revisión humana: enviar a revisión, aprobar o rechazar con nota (registrado en `approvals` y `audit_log`).

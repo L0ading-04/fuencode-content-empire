@@ -14,6 +14,9 @@
 
 - Fase 5 (sin IA): Content Studio con ideas, guiones, prompts, etapas, revisión, aprobación registrada y programación. Migración `content_review` aplicada (triggers de aprobación y publicación). Voz, vídeo y subtítulos quedan para el worker FFmpeg.
 
+- Fase 7: ingresos/costes/rentabilidad y métricas manuales; Overview con datos reales y actividad. Modo demo (año simulado, solo en memoria, aviso fijo, escrituras bloqueadas).
+- Cuentas de prueba en la base real: "Prueba · Misterios" (TikTok), "Prueba · Curiosidades" (Instagram), "Prueba · Historia" (YouTube).
+
 ## Producción
 - App: https://l0ading-04.github.io/fuencode-content-empire/ (deploy en cada push a `main`, con pruebas).
 - Supabase Auth: registros nuevos desactivados; único usuario Thomas.

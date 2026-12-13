@@ -120,3 +120,45 @@ export interface Approval {
   note: string;
   decidedAt: string;
 }
+
+export type CostCategory = "ai" | "voice" | "video" | "infrastructure" | "tool" | "other";
+
+export interface Cost {
+  id: string;
+  accountId: string | null;
+  /** Si viene de una tarea de agente, el coste se registró automáticamente. */
+  agentTaskId: string | null;
+  category: CostCategory;
+  description: string;
+  amountUsd: number;
+  occurredOn: string; // YYYY-MM-DD
+}
+
+export interface Revenue {
+  id: string;
+  accountId: string;
+  source: string;
+  amountUsd: number;
+  occurredOn: string;
+}
+
+export interface MetricSnapshot {
+  id: string;
+  accountId: string;
+  capturedOn: string;
+  source: string; // "manual" o la API de origen
+  followers: number | null;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+}
+
+export interface AuditEntry {
+  id: number;
+  accountId: string | null;
+  actor: string;
+  action: string;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
