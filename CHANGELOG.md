@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 · 2026-12-13 · Fase 4
+- Agente por cuenta con chat en la ficha: responde con datos reales, guarda ideas y guiones como borrador y recuerda notas.
+- Edge Function `agent-chat` con Claude, presupuestos diario y mensual, coste por mensaje y registro de acciones.
+- Panel de Agentes con gasto real y Ajustes con modelo, límites y activación por agente.
+- Pruebas: 29 en Vitest, 2 de precios en Deno.
+
 ## 0.3.0 · 2026-12-13 · Fase 3
 - Proyecto Supabase con esquema completo, RLS por usuario y cuenta, y restricciones de aprobación y publicación.
 - Login con Supabase Auth; la app exige sesión.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, SearchX, MessageSquare, BarChart3, Film, CalendarDays, Target, Wallet, Trash2 } from "lucide-react";
+import { ArrowLeft, SearchX, BarChart3, Film, CalendarDays, Target, Wallet, Trash2 } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
 import { Segmented } from "../components/ui/Segmented";
@@ -9,12 +9,12 @@ import { PlatformMark } from "../components/ui/PlatformMark";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { AccountForm, STATUS_LABEL } from "../components/AccountForm";
+import { AgentChat } from "../components/AgentChat";
 import { deleteAccount, getAccount, updateAccount } from "../lib/data";
 import { LANGUAGES } from "../lib/niches";
 import type { Account } from "../lib/types";
 
 const PENDING = {
-  agent: { icon: MessageSquare, body: "Conversación con el agente de esta cuenta, con acceso a sus datos reales (Fase 4)." },
   stats: { icon: BarChart3, body: "Seguidores, visualizaciones, retención e interacciones desde la API oficial (Fase 7)." },
   content: { icon: Film, body: "Vídeos publicados y en producción de esta cuenta (Fase 5)." },
   calendar: { icon: CalendarDays, body: "Publicaciones programadas de esta cuenta." },
@@ -76,6 +76,8 @@ export default function AccountDetail() {
           </Panel>
         </div>
       )}
+
+      {tab === "agent" && <AgentChat account={account} />}
 
       {tab in PENDING && (() => { const p = PENDING[tab as keyof typeof PENDING]; const label = TABS.find((t) => t.value === tab)!.label; return <Panel><EmptyState icon={p.icon} title={label} body={p.body} /></Panel>; })()}
 
