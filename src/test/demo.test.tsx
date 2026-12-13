@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // Base de datos "conectada" pero vigilada: en modo demo no se debe tocar nunca.
@@ -13,7 +13,7 @@ import { DEMO_READONLY, demoData, setDemo } from "../lib/demo";
 import { emptyAccountInput } from "../lib/types";
 
 const renderAt = (path: string) => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[path]}><App /></MemoryRouter>);
-afterEach(() => setDemo(false));
+afterEach(() => { cleanup(); setDemo(false); });
 
 describe("modo demo", () => {
   it("genera un año coherente: publicadas con confirmación y programadas en el futuro", () => {

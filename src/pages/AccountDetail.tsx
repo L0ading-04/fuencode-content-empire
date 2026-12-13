@@ -44,7 +44,7 @@ export default function AccountDetail() {
   const [costs, setCosts] = useState<Cost[]>([]);
   const [pubs, setPubs] = useState<Publication[]>([]);
   useEffect(() => {
-    getAccount(id).then(setAccount);
+    getAccount(id).then(setAccount).catch(() => setAccount(null));
     // Cada bloque falla por separado; los datos son de esta cuenta y salen de la capa de datos.
     listVideoStats().then((v) => setVideos(rankVideos(v).filter((x) => x.publication.accountId === id))).catch(() => undefined);
     listMetrics().then((m) => setMetrics(m.filter((x) => x.accountId === id))).catch(() => undefined);
