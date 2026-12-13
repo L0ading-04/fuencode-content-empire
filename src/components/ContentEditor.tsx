@@ -57,9 +57,9 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="content-title">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-line bg-graphite animate-rise">
-        <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-white/10 glass-strong animate-rise">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-6 py-4">
           <div className="min-w-0">
             <h2 id="content-title" className="truncate font-display text-xl">{item.title}</h2>
             <p className="mt-1 flex items-center gap-2 text-sm text-fog">
@@ -90,7 +90,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
           </div>
 
           {(item.status === "in_progress" || item.status === "rejected") && (
-            <section className="rounded-lg border border-line bg-coal-2 p-4">
+            <section className="tile p-4">
               <h3 className="font-medium text-paper">Revisión humana</h3>
               <p className="mt-1 text-fog">Cuando el guion esté listo, envíalo a revisión. Nada se programa sin tu aprobación.</p>
               <Button className="mt-3" disabled={busy || dirty} onClick={() => run(async () => onChange(await sendToReview(item)))}><Send size={16} />Enviar a revisión</Button>
@@ -99,7 +99,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
           )}
 
           {item.status === "in_review" && (
-            <section className="rounded-lg border border-gold/40 bg-coal-2 p-4">
+            <section className="tile !border-gold/40 p-4">
               <h3 className="font-medium text-paper">¿Apruebas esta pieza?</h3>
               <label className="mt-3 block"><span className="mb-1.5 block text-fog-2">Nota (opcional)</span>
                 <input className={field} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué cambiar o por qué la apruebas" /></label>
@@ -111,7 +111,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
           )}
 
           {item.status === "approved" && account && (
-            <section className="rounded-lg border border-teal/40 bg-coal-2 p-4">
+            <section className="tile !border-teal/40 p-4">
               <h3 className="font-medium text-paper">Programar</h3>
               <p className="mt-1 text-fog">Queda en el calendario como programada. Se publicará de verdad cuando conectemos la cuenta (Fase 6); hasta entonces no sale nada.</p>
               <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -145,7 +145,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
           {error && <p role="alert" className="text-bad">{error}</p>}
         </div>
 
-        <div className="flex justify-between border-t border-line px-6 py-3">
+        <div className="flex justify-between border-t border-white/10 px-6 py-3">
           <Button variant="ghost" disabled={busy || scheduled.length > 0} title={scheduled.length > 0 ? "Cancela antes la programación" : undefined}
             onClick={() => run(async () => { await archiveContent(item); onArchived(item.id); })}><Archive size={16} />Archivar</Button>
           <Button onClick={onClose}>Cerrar</Button>

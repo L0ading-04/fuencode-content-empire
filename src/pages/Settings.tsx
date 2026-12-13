@@ -69,7 +69,7 @@ function Models() {
   const [inTok, setInTok] = useState(20000);
   const [outTok, setOutTok] = useState(3000);
   const cost = estimateCost(model, inTok, outTok);
-  const input = "w-full rounded-lg border border-line bg-coal-2 px-3 py-2 text-paper num";
+  const input = "w-full field-glass rounded-xl px-3 py-2 text-paper num";
   return (
     <div className="grid gap-6 lg:grid-cols-5">
       <Panel title="Modelos disponibles" meta="USD por millón de tokens" className="lg:col-span-3">
@@ -121,7 +121,7 @@ function BudgetRow({ agent, account, onSaved }: { agent: Agent; account?: Accoun
   const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
   const dirty = v.model !== agent.model || v.daily !== agent.budgetDailyUsd || v.monthly !== agent.budgetMonthlyUsd || v.active !== agent.active;
   const valid = v.daily >= 0 && v.monthly >= 0 && v.daily <= v.monthly;
-  const input = "rounded-lg border border-line bg-coal-2 px-2.5 py-1.5 text-sm text-paper num";
+  const input = "field-glass rounded-xl px-2.5 py-1.5 text-sm text-paper num";
   async function save() {
     setState("saving");
     try { onSaved(await updateAgent(agent.id, { model: v.model, budgetDailyUsd: v.daily, budgetMonthlyUsd: v.monthly, active: v.active })); setState("saved"); }

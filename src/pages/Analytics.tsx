@@ -8,8 +8,10 @@ import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { PlatformMark } from "../components/ui/PlatformMark";
 import { field } from "../components/AccountForm";
-import { addMetric, deleteMetric, listAccounts, listMetrics } from "../lib/data";
-import { latestMetrics } from "../lib/money";
+import { addMetric, deleteMetric, listAccounts, listMetrics, listVideoStats } from "../lib/data";
+import { TopVideos } from "../components/VideoBoard";
+import { Segmented } from "../components/ui/Segmented";
+import { latestMetrics, rankVideos, type RankedVideo } from "../lib/money";
 import type { Account, MetricSnapshot } from "../lib/types";
 
 const KEYS = [
@@ -29,8 +31,11 @@ export default function Analytics() {
   const [rows, setRows] = useState<MetricSnapshot[]>([]);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [videos, setVideos] = useState<RankedVideo[]>([]);
+  const [period, setPeriod] = useState<"30" | "90" | "all">("30");
 
   useEffect(() => {
+    listVideoStats().then((v) => setVideos(rankVideos(v))).catch(() => undefined);
     Promise.all([listAccounts(), listMetrics()])
       .then(([a, m]) => { setAccounts(a); setRows(m); })
       .catch((e) => setError(e instanceof Error ? e.message : "No se pudieron cargar las métricas"));
@@ -39,6 +44,8 @@ export default function Analytics() {
   const latest = useMemo(() => latestMetrics(rows), [rows]);
   const sum = (k: Key) => { const vals = [...latest.values()].map((m) => m[k]).filter((x): x is number => x !== null); return vals.length ? vals.reduce((a, b) => a + b, 0) : null; };
   const accountId = selected || accounts[0]?.id || "";
+  const since = period === "all" ? "" : new Date(Date.now() - Number(period) * 86_400_000).toISOString();
+  const ranked = rankVideos(videos.filter((v) => (v.publication.publishedAt ?? "") >= since));
   const history = rows.filter((r) => r.accountId === accountId).sort((a, b) => b.capturedOn.localeCompare(a.capturedOn));
 
   return (
@@ -52,6 +59,11 @@ export default function Analytics() {
         </div>
         <p className="mt-4 border-t border-line pt-3 text-xs text-fog">Suma de la última foto de cada cuenta.</p>
       </Panel>
+
+      <div className="mb-3 flex justify-end">
+        <Segmented label="Periodo del ranking" value={period} onChange={setPeriod} options={[{ value: "30", label: "30 días" }, { value: "90", label: "90 días" }, { value: "all", label: "Todo" }]} />
+      </div>
+      <div className="mb-6"><TopVideos videos={ranked} accounts={accounts} limit={15} title="Ranking de vídeos" /></div>
 
       <Panel title="Comparativa por cuenta" className="mb-6">
         {accounts.length === 0 ? <EmptyState compact icon={BarChart3} title="Sin cuentas" body="Crea una cuenta para registrar sus cifras." /> : (

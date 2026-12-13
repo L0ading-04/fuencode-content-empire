@@ -37,3 +37,14 @@ describe("latestMetrics", () => {
     expect(out.get("b")?.followers).toBe(7);
   });
 });
+
+import { rankVideos } from "../lib/money";
+describe("rankVideos", () => {
+  it("ordena por vistas y compara con la media de su cuenta", () => {
+    const v = (id: string, accountId: string, views: number) => ({ publication: { id, accountId, platform: "tiktok" as const, title: id, status: "published" as const, scheduledAt: null, publishedAt: "2026-12-01T10:00:00Z", contentItemId: null, approvalId: null }, views, likes: 10, comments: 0, shares: 0, retentionPct: null, capturedOn: "2026-12-02", source: "api" });
+    const r = rankVideos([v("a", "x", 100), v("b", "x", 300), v("c", "y", 50)]);
+    expect(r.map((x) => x.publication.id)).toEqual(["b", "a", "c"]);
+    expect(r[0].vsAccount).toBe(1.5);
+    expect(r[0].engagement).toBe(3.3);
+  });
+});

@@ -53,7 +53,7 @@ export function AccountWizard({ onPick }: { onPick: (p: AccountProposal) => void
           <p className="mb-2 text-fog">Elige una propuesta para revisarla y confirmarla{result.costUsd > 0 ? ` · coste ${fmtUsd(result.costUsd)}` : ""}.</p>
           <ul className="space-y-2">
             {result.proposals.map((p) => (
-              <li key={`${p.name}-${p.handle}`} className="rounded-lg border border-line bg-coal-2 p-3">
+              <li key={`${p.name}-${p.handle}`} className="tile p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 font-medium text-paper"><PlatformMark id={p.platform} />{p.name}</p>

@@ -5,9 +5,10 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
 import { Stat } from "../components/ui/Stat";
 import { EmptyState } from "../components/ui/EmptyState";
-import { listAccounts, listActivity, listAgents, listCosts, listMetrics, listPublications, listRevenues } from "../lib/data";
+import { listAccounts, listActivity, listAgents, listCosts, listMetrics, listPublications, listRevenues, listVideoStats } from "../lib/data";
+import { TopVideos, LatestVideos } from "../components/VideoBoard";
 import { supabaseConfigured } from "../lib/supabase";
-import { currentMonth, latestMetrics, summarize } from "../lib/money";
+import { currentMonth, latestMetrics, rankVideos, summarize, type RankedVideo } from "../lib/money";
 import { fmtUsd } from "../lib/format";
 import type { Account, Agent, AuditEntry, Cost, MetricSnapshot, Publication, Revenue } from "../lib/types";
 
@@ -31,6 +32,7 @@ export default function Overview() {
   const [revenues, setRevenues] = useState<Revenue[]>([]);
   const [metrics, setMetrics] = useState<MetricSnapshot[]>([]);
   const [activity, setActivity] = useState<AuditEntry[]>([]);
+  const [videos, setVideos] = useState<RankedVideo[]>([]);
   useEffect(() => {
     // Cada bloque falla por separado: si uno no carga, el resto se ve igual.
     listAccounts().then(setAccounts).catch(() => setAccounts([]));
@@ -40,6 +42,7 @@ export default function Overview() {
     listRevenues().then(setRevenues).catch(() => undefined);
     listMetrics().then(setMetrics).catch(() => undefined);
     listActivity().then(setActivity).catch(() => undefined);
+    listVideoStats().then((v) => setVideos(rankVideos(v))).catch(() => undefined);
   }, []);
   const money = summarize(currentMonth(), revenues, costs, pubs);
   const hasMoney = money.revenue > 0 || money.cost > 0;
@@ -77,12 +80,17 @@ export default function Overview() {
         </p>
       </Panel>
 
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <TopVideos videos={videos} accounts={accounts} />
+        <LatestVideos videos={videos} accounts={accounts} />
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-5">
         <Panel title="Puesta en marcha" className="lg:col-span-2">
           <ol className="space-y-1">
             {setup.map((s) => (
               <li key={s.label}>
-                <Link to={s.to} className="flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-graphite-2">
+                <Link to={s.to} className="flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-white/[0.05] rounded-xl">
                   {s.done ? <Check size={18} className="mt-0.5 text-teal" aria-label="Hecho" /> : <Circle size={18} className="mt-0.5 text-fog/60" aria-label="Pendiente" />}
                   <span>
                     <span className={s.done ? "text-fog line-through" : "text-paper"}>{s.label}</span>

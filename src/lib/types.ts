@@ -173,3 +173,16 @@ export interface AccountProposal {
   strategy: string;
   why: string;
 }
+
+/** Rendimiento de un vídeo publicado (última foto de sus métricas). */
+export interface VideoStat {
+  publication: Publication;
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  /** % medio visto; null si la red no lo da. */
+  retentionPct: number | null;
+  capturedOn: string;
+  source: string;
+}

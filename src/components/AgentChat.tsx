@@ -89,7 +89,7 @@ export function AgentChat({ account }: { account: Account }) {
         )}
         {msgs.map((m) => (
           <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] rounded-xl px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-graphite-3 text-paper" : "border border-line bg-coal-2 text-fog-2"}`}>
+            <div className={`max-w-[80%] rounded-xl px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-gold/15 border border-gold/25 text-paper" : "tile text-fog-2"}`}>
               {m.content}
               {m.role === "assistant" && m.costUsd > 0 && <p className="num mt-2 text-xs text-fog">{fmtUsd(m.costUsd)}</p>}
             </div>
@@ -116,7 +116,7 @@ export function AgentChat({ account }: { account: Account }) {
           <label className="sr-only" htmlFor="agent-input">Mensaje para el agente</label>
           <textarea id="agent-input" rows={2} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
-            placeholder="Escribe una instrucción… (Enter para enviar)" className="flex-1 resize-none rounded-lg border border-line bg-coal-2 px-3 py-2 text-paper placeholder:text-fog/60 focus:border-gold/60 focus:outline-none" />
+            placeholder="Escribe una instrucción… (Enter para enviar)" className="flex-1 resize-none field-glass rounded-xl px-3 py-2 text-paper placeholder:text-fog/60 focus:outline-none" />
           <Button type="submit" variant="gold" disabled={!agent || busy || !text.trim()} aria-label="Enviar"><SendHorizontal size={16} /></Button>
         </form>
       </div>

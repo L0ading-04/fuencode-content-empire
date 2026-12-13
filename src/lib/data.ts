@@ -1,5 +1,5 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue } from "./types";
+import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoStat } from "./types";
 import { AGENT_DEFAULT_MODEL } from "./models";
 import { DEMO_READONLY, demoData, isDemo } from "./demo";
 
@@ -435,4 +435,27 @@ export async function listActivity(limit = 12): Promise<AuditEntry[]> {
   const { data, error } = await supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(limit);
   fail(error);
   return (data ?? []).map((r) => ({ id: r.id, accountId: r.account_id, actor: r.actor, action: r.action, details: r.details ?? {}, createdAt: r.created_at }));
+}
+
+/** Vídeos publicados (confirmados por la API) con su última foto de métricas. */
+export async function listVideoStats(): Promise<VideoStat[]> {
+  if (isDemo()) return demoData().videos;
+  if (!supabase) return [];
+  const [{ data: pubs, error: e1 }, { data: mets, error: e2 }] = await Promise.all([
+    supabase.from("publications").select("*").eq("status", "published"),
+    supabase.from("metrics").select("*").not("publication_id", "is", null).order("captured_on"),
+  ]);
+  fail(e1); fail(e2);
+  const last = new Map<string, Row>();
+  for (const m of mets ?? []) last.set(m.publication_id as string, m);
+  return (pubs ?? []).flatMap((r) => {
+    const m = last.get(r.id);
+    if (!m) return [];
+    const ret = m.retention as { avg_pct?: number } | null;
+    return [{
+      publication: { id: r.id, accountId: r.account_id, platform: r.platform, title: r.title, status: r.status, scheduledAt: r.scheduled_at, publishedAt: r.published_at, contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null },
+      views: Number(m.views ?? 0), likes: Number(m.likes ?? 0), comments: Number(m.comments ?? 0), shares: Number(m.shares ?? 0),
+      retentionPct: typeof ret?.avg_pct === "number" ? ret.avg_pct : null, capturedOn: m.captured_on as string, source: m.source as string,
+    }];
+  });
 }

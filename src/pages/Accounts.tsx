@@ -48,7 +48,7 @@ export default function Accounts() {
         ))}
         <span className="mx-2 h-5 w-px bg-line" aria-hidden />
         <label className="sr-only" htmlFor="niche">Temática</label>
-        <select id="niche" value={niche} onChange={(e) => setNiche(e.target.value)} className="rounded-lg border border-line bg-coal-2 px-3 py-2 text-sm text-paper">
+        <select id="niche" value={niche} onChange={(e) => setNiche(e.target.value)} className="field-glass rounded-xl px-3 py-2 text-sm text-paper">
           <option value="all">Todas las temáticas</option>
           {niches.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
@@ -67,7 +67,7 @@ export default function Accounts() {
           <ul className="divide-y divide-line">
             {visible.map((a) => (
               <li key={a.id}>
-                <Link to={`/accounts/${a.id}`} className="flex items-center gap-4 px-2 py-3 hover:bg-graphite-2">
+                <Link to={`/accounts/${a.id}`} className="flex items-center gap-4 px-2 py-3 hover:bg-white/[0.05] rounded-xl">
                   <PlatformMark id={a.platform} />
                   <span className="flex-1"><span className="text-paper">{a.name}</span> {a.handle && <span className="text-sm text-fog">@{a.handle}</span>}</span>
                   <span className="text-sm text-fog-2">{a.niche}</span>
@@ -86,7 +86,7 @@ export default function Accounts() {
 
 function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} aria-pressed={active} className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${active ? "border-teal/50 bg-graphite-2 text-paper" : "border-line text-fog hover:text-paper"}`}>
+    <button onClick={onClick} aria-pressed={active} className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${active ? "border-teal/50 bg-white/[0.07] text-paper" : "border-line text-fog hover:text-paper"}`}>
       {children}
     </button>
   );
@@ -98,9 +98,9 @@ function CreateAccountDrawer({ onClose, onCreated }: { onClose: () => void; onCr
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="create-title">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-graphite animate-rise">
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-white/10 glass-strong animate-rise">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
           <h2 id="create-title" className="font-display text-xl">Nueva cuenta</h2>
           <button type="button" aria-label="Cerrar" onClick={onClose} className="rounded-md p-1.5 text-fog hover:text-paper"><X size={18} /></button>
         </div>
@@ -113,7 +113,7 @@ function CreateAccountDrawer({ onClose, onCreated }: { onClose: () => void; onCr
             }} />
           ) : (
             <>
-              {picked && <p className="mb-4 rounded-lg border border-gold/40 bg-coal-2 p-3 text-sm text-fog-2">Propuesta del agente: <b className="text-paper">{picked}</b>. Revisa los datos y pulsa "Guardar cuenta" para confirmar.</p>}
+              {picked && <p className="mb-4 tile !border-gold/40 p-3 text-sm text-fog-2">Propuesta del agente: <b className="text-paper">{picked}</b>. Revisa los datos y pulsa "Guardar cuenta" para confirmar.</p>}
               <AccountForm key={picked ?? "blank"} initial={initial} submitLabel="Guardar cuenta" onCancel={onClose}
                 onSubmit={async (v) => onCreated(await createAccount(v))} />
             </>
