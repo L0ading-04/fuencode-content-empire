@@ -9,7 +9,9 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Stat } from "../components/ui/Stat";
 import { Avatar } from "../components/ui/Avatar";
+import { Sparkline } from "../components/ui/Sparkline";
 import { VideoThumb } from "../components/VideoThumb";
+import { VideoDetailPanel } from "../components/VideoDetailPanel";
 import { TopVideos, fmtCompact } from "../components/VideoBoard";
 import { AccountForm, STATUS_LABEL } from "../components/AccountForm";
 import { AgentChat } from "../components/AgentChat";
@@ -131,6 +133,7 @@ function ProfileHero({ account, onTab }: { account: Account; onTab: (t: Tab) => 
 function VideoGrid({ videos, account }: { videos: RankedVideo[]; account: Account }) {
   const [order, setOrder] = useState<"recent" | "top">("recent");
   const [limit, setLimit] = useState(15);
+  const [open, setOpen] = useState<RankedVideo | null>(null);
   const sorted = useMemo(() => order === "top" ? [...videos].sort((a, b) => b.views - a.views)
     : [...videos].sort((a, b) => (b.publication.publishedAt ?? "").localeCompare(a.publication.publishedAt ?? "")), [videos, order]);
   if (!videos.length) {
@@ -142,19 +145,22 @@ function VideoGrid({ videos, account }: { videos: RankedVideo[]; account: Accoun
         {sorted.slice(0, limit).map((v) => {
           const hit = v.vsAccount >= 2;
           return (
-            <li key={v.publication.id} className="group">
-              <div className="relative transition-transform duration-200 group-hover:-translate-y-0.5">
+            <li key={v.publication.id}>
+             <button type="button" onClick={() => setOpen(v)} aria-label={`Ver detalle: ${v.publication.title}`} className="group block w-full rounded-lg text-left">
+              <div className="relative transition-transform duration-200 group-hover:-translate-y-0.5 group-focus-visible:-translate-y-0.5">
                 <VideoThumb size="fill" title={v.publication.title} niche={account.niche} platform={account.platform} />
                 <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white backdrop-blur"><Eye size={12} aria-hidden />{fmtCompact(v.views)}</span>
                 {hit && <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-gold px-1.5 py-0.5 text-xs font-semibold text-coal"><Flame size={12} aria-hidden />×{v.vsAccount}</span>}
               </div>
               <p className="mt-2 line-clamp-2 text-sm leading-snug text-paper">{v.publication.title}</p>
               <p className="mt-0.5 text-xs text-fog">{fmtDate(v.publication.publishedAt)} · {v.engagement}% interacción</p>
+             </button>
             </li>
           );
         })}
       </ul>
       {limit < sorted.length && <div className="mt-5 text-center"><Button variant="outline" onClick={() => setLimit((l) => l + 15)}>Ver más vídeos</Button></div>}
+      {open && <VideoDetailPanel video={open} account={account} onClose={() => setOpen(null)} />}
     </Panel>
   );
 }
@@ -172,7 +178,7 @@ function Performance({ account, videos, metrics, revenues, costs }: { account: A
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel title="Seguidores" meta={series.length ? `${series.length} mediciones` : undefined}>
-        {series.length < 2 ? <EmptyState compact icon={Users} title="Aún no hay evolución" body="Hacen falta al menos dos mediciones (Rendimiento > apuntar cifras, o la API en la Fase 6)." /> : <Sparkline points={series} />}
+        {series.length < 2 ? <EmptyState compact icon={Users} title="Aún no hay evolución" body="Hacen falta al menos dos mediciones (Rendimiento > apuntar cifras, o la API en la Fase 6)." /> : <FollowersChart points={series} />}
       </Panel>
       <Panel title="Dinero por mes">
         {!rows.length ? <EmptyState compact icon={Wallet} title="Sin ingresos ni gastos" body="Apúntalos en Revenue & Costs y aparecerán aquí." /> : (
@@ -192,23 +198,14 @@ function Performance({ account, videos, metrics, revenues, costs }: { account: A
   );
 }
 
-function Sparkline({ points }: { points: { d: string; v: number }[] }) {
-  const W = 600, H = 160, P = 8;
-  const min = Math.min(...points.map((p) => p.v)), max = Math.max(...points.map((p) => p.v));
-  const x = (i: number) => P + (i / (points.length - 1)) * (W - 2 * P);
-  const y = (v: number) => H - P - ((v - min) / Math.max(1, max - min)) * (H - 2 * P);
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+function FollowersChart({ points }: { points: { d: string; v: number }[] }) {
   const first = points[0], last = points[points.length - 1];
   const growth = last.v - first.v;
   return (
     <div>
       <p className="mb-3 flex items-baseline gap-3"><span className="num font-display text-3xl text-paper">{fmtCompact(last.v)}</span>
         <span className={`inline-flex items-center gap-1 text-sm ${growth >= 0 ? "text-teal" : "text-bad"}`}><TrendingUp size={14} aria-hidden />{growth >= 0 ? "+" : ""}{fmtCompact(growth)} desde {fmtDate(first.d)}</span></p>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={`Seguidores de ${fmtCompact(first.v)} a ${fmtCompact(last.v)}`} preserveAspectRatio="none">
-        <defs><linearGradient id="spark" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--color-teal)" stopOpacity="0.35" /><stop offset="1" stopColor="var(--color-teal)" stopOpacity="0" /></linearGradient></defs>
-        <path d={`${line} L${x(points.length - 1)},${H} L${x(0)},${H} Z`} fill="url(#spark)" />
-        <path d={line} fill="none" stroke="var(--color-teal)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      </svg>
+      <Sparkline points={points} label={`Seguidores de ${fmtCompact(first.v)} a ${fmtCompact(last.v)}`} />
     </div>
   );
 }

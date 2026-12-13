@@ -186,3 +186,12 @@ export interface VideoStat {
   capturedOn: string;
   source: string;
 }
+
+/** Detalle de un vídeo publicado: guion, aprobación, evolución de vistas y coste de producción. */
+export interface VideoDetail {
+  content: ContentItem | null;
+  approval: Approval | null;
+  viewsHistory: { d: string; v: number }[];
+  /** Coste de producción registrado (agentes, voz, vídeo); null si no hay registro. */
+  costUsd: number | null;
+}
