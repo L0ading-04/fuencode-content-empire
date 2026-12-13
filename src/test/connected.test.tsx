@@ -14,6 +14,7 @@ const data = vi.hoisted(() => ({
   listAgentTasks: vi.fn(async (): Promise<unknown[]> => []), listPublications: vi.fn(async (): Promise<unknown[]> => []),
   listAgents: vi.fn(async (): Promise<unknown[]> => []), getOrCreateAccountAgent: vi.fn(), updateAgent: vi.fn(),
   getAgentSpend: vi.fn(async () => ({ todayUsd: 0, monthUsd: 0 })), listAgentMessages: vi.fn(async (): Promise<unknown[]> => []), sendAgentMessage: vi.fn(),
+  suggestAccounts: vi.fn(),
 }));
 vi.mock("../lib/data", () => data);
 
@@ -44,6 +45,7 @@ describe("con base de datos", () => {
   it("crea una cuenta y abre su ficha", async () => {
     renderAt("/accounts");
     fireEvent.click(await screen.findByRole("button", { name: /Crear cuenta/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "A mano" }));
     fireEvent.change(screen.getByPlaceholderText(/Misterios del mundo/), { target: { value: "Misterios" } });
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: /TikTok/ }));
@@ -73,6 +75,7 @@ describe("con base de datos", () => {
     data.createAccount.mockRejectedValue(new Error("violación de RLS"));
     renderAt("/accounts");
     fireEvent.click(await screen.findByRole("button", { name: /Crear cuenta/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "A mano" }));
     fireEvent.change(screen.getByPlaceholderText(/Misterios del mundo/), { target: { value: "X1" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cuenta" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "violación de RLS");
@@ -120,5 +123,33 @@ describe("agente de cuenta", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Presupuestos y agentes" }));
     fireEvent.change(await screen.findByLabelText("Límite diario de Agente de Misterios"), { target: { value: "50" } });
     expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("asistente de cuentas", () => {
+  it("propone nombres y solo crea la cuenta al confirmar", async () => {
+    data.createAccount.mockClear();
+    data.suggestAccounts.mockResolvedValue({ costUsd: 0.01, proposals: [
+      { name: "Ecos del Pasado", handle: "ecosdelpasado", platform: "youtube", niche: "Historia", audience: "Curiosos", strategy: "Shorts diarios", why: "Poca competencia en español" },
+    ] });
+    renderAt("/accounts");
+    fireEvent.click(await screen.findByRole("button", { name: /Crear cuenta/ }));
+    fireEvent.change(screen.getByPlaceholderText(/misterios sin resolver/), { target: { value: "historia olvidada" } });
+    fireEvent.click(screen.getByRole("button", { name: /Proponer nombres/ }));
+    await waitFor(() => expect(data.suggestAccounts).toHaveBeenCalledWith("historia olvidada", null, "es"));
+    fireEvent.click(await screen.findByRole("button", { name: "Elegir Ecos del Pasado" }));
+    expect(data.createAccount).not.toHaveBeenCalled();
+    expect((screen.getByPlaceholderText(/Misterios del mundo/) as HTMLInputElement).value).toBe("Ecos del Pasado");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cuenta" }));
+    await waitFor(() => expect(data.createAccount).toHaveBeenCalledWith(expect.objectContaining({ name: "Ecos del Pasado", platform: "youtube", handle: "ecosdelpasado" })));
+  });
+
+  it("sin clave de Claude explica qué falta", async () => {
+    data.suggestAccounts.mockRejectedValue(new Error("Falta la clave de Claude en Supabase (secreto ANTHROPIC_API_KEY)."));
+    renderAt("/accounts");
+    fireEvent.click(await screen.findByRole("button", { name: /Crear cuenta/ }));
+    fireEvent.change(screen.getByPlaceholderText(/misterios sin resolver/), { target: { value: "viajes" } });
+    fireEvent.click(screen.getByRole("button", { name: /Proponer nombres/ }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Falta la clave de Claude/);
   });
 });

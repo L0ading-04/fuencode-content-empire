@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 · 2026-12-13 · Asistente de cuentas
+- "Nueva cuenta > Con el agente": das un tema y el agente propone 5 cuentas; eliges una, revisas y confirmas.
+- Edge Function `account-wizard` con tope diario de 0,50 $ y registro de coste.
+- Pruebas: 46 en Vitest.
+
 ## 0.7.0 · 2026-12-13 · Fase 7 y modo demo
 - Ingresos y costes reales por mes y por cuenta: neto, coste por vídeo publicado, margen. Alta y borrado de ingresos y gastos manuales.
 - Analítica: cifras por cuenta apuntadas a mano (marcadas "manual"), comparativa e historial.

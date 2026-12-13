@@ -162,3 +162,14 @@ export interface AuditEntry {
   details: Record<string, unknown>;
   createdAt: string;
 }
+
+/** Propuesta del asistente de cuentas. No existe hasta que Thomas la confirma. */
+export interface AccountProposal {
+  name: string;
+  handle: string;
+  platform: PlatformId;
+  niche: string;
+  audience: string;
+  strategy: string;
+  why: string;
+}
