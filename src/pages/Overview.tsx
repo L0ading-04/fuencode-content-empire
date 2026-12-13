@@ -7,6 +7,8 @@ import { Stat } from "../components/ui/Stat";
 import { EmptyState } from "../components/ui/EmptyState";
 import { listAccounts, listActivity, listAgents, listCosts, listMetrics, listPublications, listRevenues, listVideoStats } from "../lib/data";
 import { TopVideos, LatestVideos } from "../components/VideoBoard";
+import { LivePanel } from "../components/LivePanel";
+import { useDemo } from "../lib/demo";
 import { supabaseConfigured } from "../lib/supabase";
 import { currentMonth, latestMetrics, rankVideos, summarize, type RankedVideo } from "../lib/money";
 import { fmtUsd } from "../lib/format";
@@ -33,6 +35,7 @@ export default function Overview() {
   const [metrics, setMetrics] = useState<MetricSnapshot[]>([]);
   const [activity, setActivity] = useState<AuditEntry[]>([]);
   const [videos, setVideos] = useState<RankedVideo[]>([]);
+  const demo = useDemo();
   useEffect(() => {
     // Cada bloque falla por separado: si uno no carga, el resto se ve igual.
     listAccounts().then(setAccounts).catch(() => setAccounts([]));
@@ -64,6 +67,8 @@ export default function Overview() {
   return (
     <>
       <PageHeader n="01 · Overview" title="Central de operaciones" lead="El estado de todas tus cuentas, agentes y beneficios en un vistazo." />
+
+      {demo && <LivePanel />}
 
       <Panel className="mb-6">
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">

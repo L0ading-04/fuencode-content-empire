@@ -70,3 +70,7 @@ métricas, avisos            voz, montaje, subtítulos
 
 ## Diseño cristal (13-dic, pedido por Thomas)
 - Clases en `src/index.css`: `.ambient` (fondo fijo con luces oro/turquesa y rejilla tenue), `.surface`/`.glass` (paneles translúcidos con `backdrop-filter`), `.glass-strong` (cajones), `.tile` (tarjetas internas), `.field-glass` (campos). Sin morados.
+
+## Demo en directo y paletas (0.10.0)
+- `src/lib/demoLive.ts`: almacén en memoria con un "latido" cada 4,5 s; solo corre con el modo demo activo (lo arranca `Shell`). `DemoToasts` y `LivePanel` lo leen. Nunca escribe en Supabase.
+- `src/lib/theme.ts`: paletas por `data-theme` en `<html>` que redefinen `--color-gold*` (color principal) y `--color-teal*` (estados activos). Las luces de fondo usan `color-mix` sobre esas variables.

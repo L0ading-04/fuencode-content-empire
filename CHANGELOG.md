@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 · 2026-12-13 · Demo en directo y paletas de color
+- Modo demo: miniaturas generadas para cada vídeo, panel "En directo hoy" con contadores que suben solos (visitas, facturado, seguidores) y notificaciones que saltan (facturación, visitas, vídeos virales, seguidores, publicaciones). Todo marcado DEMO, solo en memoria y nunca con datos reales.
+- Ajustes > Apariencia: 4 paletas (Oro y turquesa, Azul océano, Esmeralda, Coral atardecer), guardadas en el navegador.
+
 ## 0.9.0 · 2026-12-13 · Vídeos que triunfan y diseño cristal
 - Overview: "Vídeos que han triunfado" (top 5 por vistas, interacción, % visto y veces la media de su cuenta) y "Últimos vídeos subidos".
 - Rendimiento: ranking de vídeos por periodo (30 días, 90 días, todo).

@@ -60,10 +60,10 @@ body {
 .ambient {
   position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
   background:
-    radial-gradient(900px 560px at 88% -6%, rgb(201 164 92 / 0.30), transparent 62%),
-    radial-gradient(820px 560px at 4% 104%, rgb(45 212 191 / 0.20), transparent 60%),
-    radial-gradient(520px 380px at 30% 30%, rgb(201 164 92 / 0.08), transparent 70%),
-    radial-gradient(640px 460px at 70% 70%, rgb(45 212 191 / 0.07), transparent 70%),
+    radial-gradient(900px 560px at 88% -6%, color-mix(in srgb, var(--color-gold) 30%, transparent), transparent 62%),
+    radial-gradient(820px 560px at 4% 104%, color-mix(in srgb, var(--color-teal) 20%, transparent), transparent 60%),
+    radial-gradient(520px 380px at 30% 30%, color-mix(in srgb, var(--color-gold) 8%, transparent), transparent 70%),
+    radial-gradient(640px 460px at 70% 70%, color-mix(in srgb, var(--color-teal) 7%, transparent), transparent 70%),
     var(--color-coal);
 }
 .ambient::after { /* rejilla muy tenue para dar textura moderna */
@@ -103,7 +103,7 @@ body {
   background: rgb(255 255 255 / 0.04);
   border: 1px solid rgb(255 255 255 / 0.1);
 }
-.field-glass:focus { border-color: rgb(201 164 92 / 0.6); background: rgb(255 255 255 / 0.06); }
+.field-glass:focus { border-color: color-mix(in srgb, var(--color-gold) 60%, transparent); background: rgb(255 255 255 / 0.06); }
 .tile { background: rgb(255 255 255 / 0.035); border: 1px solid rgb(255 255 255 / 0.08); border-radius: 14px; }
 
 .hairline { border-color: var(--color-line); }
@@ -114,10 +114,24 @@ body {
   border-radius: 6px;
 }
 
-::selection { background: rgb(201 164 92 / 0.35); }
+::selection { background: color-mix(in srgb, var(--color-gold) 35%, transparent); }
 
 * { scrollbar-width: thin; scrollbar-color: var(--color-graphite-3) transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Paletas de color (Ajustes > Apariencia). "gold" = color principal, "teal" = estados activos. */
+:root[data-theme="oceano"] {
+  --color-gold: #5aa9ff; --color-gold-2: #9ccbff; --color-gold-deep: #2a5d99;
+  --color-teal: #34d399; --color-teal-deep: #047857;
+}
+:root[data-theme="esmeralda"] {
+  --color-gold: #34d399; --color-gold-2: #8ff0c6; --color-gold-deep: #127a55;
+  --color-teal: #facc15; --color-teal-deep: #a16207;
+}
+:root[data-theme="coral"] {
+  --color-gold: #ff8a65; --color-gold-2: #ffbfa8; --color-gold-deep: #a8452c;
+  --color-teal: #fbbf24; --color-teal-deep: #b45309;
 }
