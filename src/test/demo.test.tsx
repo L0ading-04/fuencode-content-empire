@@ -44,4 +44,11 @@ describe("modo demo", () => {
     fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Salir del modo demo" }));
     expect(screen.queryByText(/MODO DEMO/)).toBeNull();
   });
+  it("muestra el perfil de una cuenta con su cuadrícula de vídeos", async () => {
+    setDemo(true);
+    renderAt("/accounts/demo-a1");
+    expect(await screen.findByRole("heading", { name: "Misterios Ocultos" })).toBeTruthy();
+    expect(await screen.findByText(/^\d+ vídeos$/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver más vídeos" })).toBeTruthy();
+  });
 });

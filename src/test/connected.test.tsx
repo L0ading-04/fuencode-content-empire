@@ -15,6 +15,8 @@ const data = vi.hoisted(() => ({
   listAgents: vi.fn(async (): Promise<unknown[]> => []), getOrCreateAccountAgent: vi.fn(), updateAgent: vi.fn(),
   getAgentSpend: vi.fn(async () => ({ todayUsd: 0, monthUsd: 0 })), listAgentMessages: vi.fn(async (): Promise<unknown[]> => []), sendAgentMessage: vi.fn(),
   suggestAccounts: vi.fn(),
+  listVideoStats: vi.fn(async (): Promise<unknown[]> => []), listMetrics: vi.fn(async (): Promise<unknown[]> => []),
+  listRevenues: vi.fn(async (): Promise<unknown[]> => []), listCosts: vi.fn(async (): Promise<unknown[]> => []),
 }));
 vi.mock("../lib/data", () => data);
 

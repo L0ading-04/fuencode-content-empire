@@ -25,15 +25,15 @@ export function DemoToasts() {
   if (!visible.length) return null;
   return (
     <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
-      {visible.map((e) => <Toast key={e.id} e={e} onClose={() => setHidden((h) => new Set(h).add(e.id))} />)}
+      {visible.map((e, i) => <Toast key={e.id} e={e} compact={i > 0} onClose={() => setHidden((h) => new Set(h).add(e.id))} />)}
     </div>
   );
 }
 
-function Toast({ e, onClose }: { e: LiveEvent; onClose: () => void }) {
+function Toast({ e, compact, onClose }: { e: LiveEvent; compact: boolean; onClose: () => void }) {
   const Icon = ICON[e.kind];
   return (
-    <div role="status" className="glass-strong pointer-events-auto flex items-start gap-3 rounded-2xl border border-white/10 p-3 shadow-2xl animate-rise">
+    <div role="status" className={`glass-strong pointer-events-auto ${compact ? "hidden sm:flex" : "flex"} items-start gap-3 rounded-2xl border border-white/10 p-3 shadow-2xl animate-rise`}>
       <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border bg-white/[0.04] ${TONE[e.kind]}`}>
         <Icon size={18} aria-hidden />
       </span>

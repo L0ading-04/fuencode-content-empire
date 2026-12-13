@@ -3,6 +3,7 @@ import { Panel } from "./ui/Panel";
 import { EmptyState } from "./ui/EmptyState";
 import { PlatformMark } from "./ui/PlatformMark";
 import { VideoThumb } from "./VideoThumb";
+import { Avatar } from "./ui/Avatar";
 import type { RankedVideo } from "../lib/money";
 import type { Account } from "../lib/types";
 
@@ -19,7 +20,7 @@ function VideoRow({ v, rank, account }: { v: RankedVideo; rank?: number; account
       {rank !== undefined && <span className={`num w-6 text-center font-display text-lg ${rank <= 3 ? "text-gold-2" : "text-fog"}`}>{rank}</span>}
       <VideoThumb title={v.publication.title} niche={account?.niche} platform={v.publication.platform} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2"><PlatformMark id={v.publication.platform} /><span className="truncate text-paper">{v.publication.title}</span></span>
+        <span className="flex items-center gap-2">{account ? <Avatar size="xs" name={account.name} niche={account.niche} platform={account.platform} /> : <PlatformMark id={v.publication.platform} />}<span className="truncate text-paper">{v.publication.title}</span></span>
         <span className="block truncate text-xs text-fog">{account?.name ?? "Cuenta"} · {fmtDate(v.publication.publishedAt)} · {v.engagement}% interacción{v.retentionPct !== null ? ` · ${v.retentionPct}% visto` : ""}</span>
       </span>
       <span className="text-right">
