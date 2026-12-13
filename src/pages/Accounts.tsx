@@ -6,6 +6,7 @@ import { Panel } from "../components/ui/Panel";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Avatar } from "../components/ui/Avatar";
 import { PlatformMark } from "../components/ui/PlatformMark";
 import { PLATFORMS, type PlatformId } from "../lib/platforms";
 import { SUGGESTED_NICHES } from "../lib/niches";
@@ -68,9 +69,9 @@ export default function Accounts() {
             {visible.map((a) => (
               <li key={a.id}>
                 <Link to={`/accounts/${a.id}`} className="flex items-center gap-4 px-2 py-3 hover:bg-white/[0.05] rounded-xl">
-                  <PlatformMark id={a.platform} />
-                  <span className="flex-1"><span className="text-paper">{a.name}</span> {a.handle && <span className="text-sm text-fog">@{a.handle}</span>}</span>
-                  <span className="text-sm text-fog-2">{a.niche}</span>
+                  <Avatar size="sm" name={a.name} niche={a.niche} platform={a.platform} />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-paper">{a.name}</span><span className="flex items-center gap-2 text-sm text-fog"><PlatformMark id={a.platform} />{a.handle && <span className="truncate">@{a.handle}</span>}</span></span>
+                  <span className="hidden text-sm text-fog-2 sm:block">{a.niche}</span>
                   <Badge tone={a.status === "active" ? "teal" : "neutral"} dot={a.status === "active"}>{STATUS_LABEL[a.status]}</Badge>
                 </Link>
               </li>

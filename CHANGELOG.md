@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 · 2026-12-13 · Perfiles de cuenta rediseñados
+- Perfil tipo red social: portada, foto de perfil, nombre, @usuario y acciones; cifras de la cuenta (seguidores, vistas, vídeos, interacción, ingresos y beneficio del mes).
+- Pestañas: Vídeos (cuadrícula 9:16 de 2 a 5 columnas, orden recientes/más vistos), Rendimiento (evolución de seguidores, dinero por mes, mejores vídeos), Agente, Estrategia y Configurar.
+- Foto de perfil generada por cuenta (`Avatar`, con aro del color de la red) en el perfil, la lista de cuentas y las filas de vídeos; se sustituirá por la foto real al conectar la red.
+- Móvil: aviso de demo compacto y solo una notificación a la vez.
+
 ## 0.10.0 · 2026-12-13 · Demo en directo y paletas de color
 - Modo demo: miniaturas generadas para cada vídeo, panel "En directo hoy" con contadores que suben solos (visitas, facturado, seguidores) y notificaciones que saltan (facturación, visitas, vídeos virales, seguidores, publicaciones). Todo marcado DEMO, solo en memoria y nunca con datos reales.
 - Ajustes > Apariencia: 4 paletas (Oro y turquesa, Azul océano, Esmeralda, Coral atardecer), guardadas en el navegador.
