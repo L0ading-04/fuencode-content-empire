@@ -1,5 +1,5 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue } from "./types";
+import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue } from "./types";
 import { AGENT_DEFAULT_MODEL } from "./models";
 import { DEMO_READONLY, demoData, isDemo } from "./demo";
 
@@ -187,8 +187,8 @@ export async function listAgentMessages(accountId: string): Promise<AgentMessage
 }
 
 /** Envía un mensaje al agente (Edge Function agent-chat). Lanza un error legible si falla. */
-export async function sendAgentMessage(accountId: string, message: string): Promise<AgentReply> {
-  const { data, error } = await db().functions.invoke("agent-chat", { body: { accountId, message } });
+async function invoke<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await db().functions.invoke(fn, { body });
   if (error) {
     let msg = error.message;
     const ctx = (error as { context?: Response }).context;
@@ -197,7 +197,17 @@ export async function sendAgentMessage(accountId: string, message: string): Prom
     }
     throw new Error(msg);
   }
-  return data as AgentReply;
+  return data as T;
+}
+
+export async function sendAgentMessage(accountId: string, message: string): Promise<AgentReply> {
+  return invoke<AgentReply>("agent-chat", { accountId, message });
+}
+
+/** El asistente propone cuentas a partir de un tema. No crea nada. */
+export async function suggestAccounts(topic: string, platform: string | null, language: string): Promise<{ proposals: AccountProposal[]; costUsd: number }> {
+  if (!topic.trim()) throw new Error("Escribe un tema");
+  return invoke("account-wizard", { topic: topic.trim(), platform, language });
 }
 
 // ---------------------------------------------------------------------------

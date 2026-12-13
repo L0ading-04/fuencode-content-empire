@@ -42,6 +42,7 @@ describe("sin datos inventados", () => {
   it("crear cuenta no permite guardar sin base de datos", () => {
     renderAt("/accounts");
     fireEvent.click(screen.getByRole("button", { name: /Crear cuenta/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "A mano" }));
     fireEvent.change(screen.getByPlaceholderText(/Misterios del mundo/), { target: { value: "Prueba" } });
     expect((screen.getByRole("button", { name: "Guardar cuenta" }) as HTMLButtonElement).disabled).toBe(true);
   });

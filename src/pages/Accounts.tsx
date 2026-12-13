@@ -11,7 +11,9 @@ import { PLATFORMS, type PlatformId } from "../lib/platforms";
 import { SUGGESTED_NICHES } from "../lib/niches";
 import { AccountForm, STATUS_LABEL } from "../components/AccountForm";
 import { createAccount, listAccounts } from "../lib/data";
-import { emptyAccountInput, type Account } from "../lib/types";
+import { emptyAccountInput, type Account, type AccountInput } from "../lib/types";
+import { AccountWizard } from "../components/AccountWizard";
+import { Segmented } from "../components/ui/Segmented";
 
 type PlatformFilter = PlatformId | "all";
 
@@ -91,6 +93,9 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
 }
 
 function CreateAccountDrawer({ onClose, onCreated }: { onClose: () => void; onCreated: (a: Account) => void }) {
+  const [mode, setMode] = useState<"agent" | "manual">("agent");
+  const [initial, setInitial] = useState<AccountInput>(emptyAccountInput());
+  const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="create-title">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
@@ -99,9 +104,20 @@ function CreateAccountDrawer({ onClose, onCreated }: { onClose: () => void; onCr
           <h2 id="create-title" className="font-display text-xl">Nueva cuenta</h2>
           <button type="button" aria-label="Cerrar" onClick={onClose} className="rounded-md p-1.5 text-fog hover:text-paper"><X size={18} /></button>
         </div>
-        <div className="min-h-0 flex-1 px-6 py-5">
-          <AccountForm initial={emptyAccountInput()} submitLabel="Guardar cuenta" onCancel={onClose}
-            onSubmit={async (v) => onCreated(await createAccount(v))} />
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="mb-5"><Segmented label="Cómo crearla" value={mode} onChange={setMode} options={[{ value: "agent", label: "Con el agente" }, { value: "manual", label: "A mano" }]} /></div>
+          {mode === "agent" ? (
+            <AccountWizard onPick={(p) => {
+              setInitial({ ...emptyAccountInput(), name: p.name, handle: p.handle, platform: p.platform, niche: p.niche, audience: p.audience, strategy: p.strategy });
+              setPicked(p.name); setMode("manual");
+            }} />
+          ) : (
+            <>
+              {picked && <p className="mb-4 rounded-lg border border-gold/40 bg-coal-2 p-3 text-sm text-fog-2">Propuesta del agente: <b className="text-paper">{picked}</b>. Revisa los datos y pulsa "Guardar cuenta" para confirmar.</p>}
+              <AccountForm key={picked ?? "blank"} initial={initial} submitLabel="Guardar cuenta" onCancel={onClose}
+                onSubmit={async (v) => onCreated(await createAccount(v))} />
+            </>
+          )}
         </div>
       </div>
     </div>

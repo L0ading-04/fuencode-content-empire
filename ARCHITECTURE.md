@@ -62,3 +62,8 @@ métricas, avisos            voz, montaje, subtítulos
 - `src/lib/demo.ts` genera en memoria un año simulado (5 cuentas, ~1.200 publicaciones, métricas, ingresos y costes). Nunca se escribe en Supabase.
 - Se activa con el botón del menú lateral (guardado en `localStorage`). Mientras está activo hay un aviso fijo "MODO DEMO" y `db()` bloquea todas las escrituras.
 - Es la ÚNICA excepción a "nada de datos inventados": cualquier dato demo debe salir de `demo.ts` y solo con el modo activo.
+
+## Asistente de cuentas
+- Edge Function `account-wizard` (desplegada): tema + red + idioma → 5 propuestas (salida JSON con esquema). Opus 5.5, esfuerzo bajo, tope 0,50 $/día (suma de `costs` con descripción "Asistente de cuentas" sin cuenta).
+- No crea nada: elegir una propuesta rellena el formulario y la cuenta solo se crea al pulsar "Guardar cuenta".
+- Nunca registra emails ni cuentas en Instagram/TikTok/YouTube (va contra sus normas y exige captcha/verificación): eso lo hace Thomas a mano.
