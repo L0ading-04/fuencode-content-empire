@@ -133,7 +133,7 @@ function build(now: number): DemoData {
     const states: [number, ContentItem["status"]][] = [[5, "in_progress"], [6, "in_progress"], [7, "in_progress"], [9, "in_progress"], [11, "in_review"], [12, "approved"]];
     states.forEach(([stage, status], i) => {
       const t = now - (i + 1) * 3600_000 * 5;
-      content.push({ id: id("cnt"), accountId: p.id, title: `${p.topics[(i + 2) % p.topics.length]} · nueva versión`, stage, status, idea: `Idea original del agente para ${p.name}: ${PIPELINE_STEPS[stage - 1].toLowerCase()}.`, script: stage >= 6 ? "Gancho: ¿Sabías que...?\nDesarrollo en 3 datos.\nCierre: síguenos para la parte 2." : "", visualPrompts: stage >= 7 ? ["Plano cenital, luz fría, estilo documental"] : [], createdAt: iso(t - 2 * DAY), updatedAt: iso(t) });
+      content.push({ id: id("cnt"), accountId: p.id, title: `${p.topics[(i + 2) % p.topics.length]} · nueva versión`, stage, status, idea: `Idea original del agente para ${p.name}: ${PIPELINE_STEPS[stage - 1].toLowerCase()}.`, script: stage >= 6 ? "Gancho: ¿Sabías que...?\nDesarrollo en 3 datos.\nCierre: síguenos para la parte 2." : "", visualPrompts: stage >= 7 ? ["Plano cenital, luz fría, estilo documental"] : [], video: null, createdAt: iso(t - 2 * DAY), updatedAt: iso(t) });
     });
     // Tareas recientes del agente.
     for (let i = 0; i < 8; i++) {
@@ -180,6 +180,7 @@ export function demoVideoDetail(pubId: string): VideoDetail {
     idea: `Vídeo corto sobre "${pub.title}". Gancho fuerte en los 2 primeros segundos y dato sorprendente al final.`,
     script: `GANCHO (0-3 s): ¿Sabías esto sobre ${pub.title.split(":")[0].toLowerCase()}?\nDESARROLLO (3-45 s): tres datos rápidos con imágenes de apoyo y subtítulos grandes.\nGIRO (45-55 s): el detalle que casi nadie conoce.\nCIERRE (55-60 s): "Síguenos para la parte 2".`,
     visualPrompts: ["Plano cenital, luz fría, estilo documental", "Primer plano con grano de película", "Texto grande en pantalla, fondo oscuro"],
+    video: null,
     createdAt: created, updatedAt: pub.publishedAt!,
   };
   const approval: Approval = { id: pub.approvalId ?? `demo-ap-${pubId}`, contentItemId: content.id, decision: "approved", note: r() < 0.5 ? "Aprobado. Buen gancho." : "Aprobado con el cambio de título.", decidedAt: new Date(at - 6 * 3600_000).toISOString() };

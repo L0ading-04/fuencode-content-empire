@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 **Fase actual:** 5 (parte manual) terminada · **Siguiente:** clave de Claude (Thomas, ~15-16 dic) y prueba real del chat; después Fase 6
-**Última actualización:** 2026-12-13
+**Última actualización:** 2026-12-23
 
 ## Terminado y verificado
 - Fase 1: diagnóstico y arquitectura.
@@ -23,6 +23,8 @@
 - Repo público (Thomas eligió privado; se le explicó cómo cambiarlo).
 
 ## Pendiente
+- Poner en marcha la 0.13.0: aplicar `20261223160000_videos_automation.sql`, desplegar `automation` (`verify_jwt = false`), fusionar y crear la clave en Ajustes > Automatización.
+- n8n: la prueba de la instancia ha terminado (23-dic) y no ejecuta ningún flujo hasta tener un plan.
 - Secreto `ANTHROPIC_API_KEY` en Supabase (Thomas lo pega él en Edge Functions > Secrets; nunca en el chat). Sin él el chat muestra "falta la clave".
 - Prueba real del chat con el navegador integrado del PC de Thomas.
 - Fase 5b: voz en off, montaje FFmpeg y subtítulos (worker).

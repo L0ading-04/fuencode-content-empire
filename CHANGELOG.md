@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 · 2026-12-23 · Vídeos en el estudio y entrada para n8n
+- Content Studio: cada pieza puede llevar su vídeo (MP4, MOV o WebM, hasta 50 MB). Se sube con botón o arrastrando y se ve en la ficha. Cambiarlo obliga a aprobar otra vez.
+- Una pieza aprobada se puede enlazar con el vídeo subido a mano a la red. Queda "sin confirmar" hasta que la API lo confirma.
+- Ajustes > Automatización: claves para n8n. Solo se guarda su hash.
+- Edge Function `automation`: borradores de guion con tope diario de 0,50 $ y cifras de YouTube. No aprueba, no programa y no publica.
+- Pruebas: 60 en Vitest y `supabase/tests/videos_automation.sql`.
+
 ## 0.12.0 · 2026-12-13 · Ficha de cada vídeo
 - Al pulsar un vídeo (perfil, Overview, Analytics) se abre su ficha: vistas, me gusta, comentarios, compartidos, interacción, % visto, veces la media de la cuenta, evolución de vistas, fechas, coste de producción, aprobación y la idea y guion de Content Studio.
 - Datos reales vía `getVideoDetail` (pieza enlazada, última aprobación, métricas por publicación); en modo demo, detalle simulado y marcado DEMO.
