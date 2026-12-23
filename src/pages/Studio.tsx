@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Lightbulb, ShieldCheck, CheckCircle2, Library, Plus, X, Users } from "lucide-react";
+import { Lightbulb, ShieldCheck, CheckCircle2, Library, Plus, X, Users, Film } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
 import { Segmented } from "../components/ui/Segmented";
@@ -103,6 +103,7 @@ export default function Studio() {
                       <span className="block truncate text-paper">{c.title}</span>
                       <span className="block truncate text-xs text-fog">{acc?.name} · {String(c.stage).padStart(2, "0")} {PIPELINE_STEPS[c.stage - 1]}{when?.scheduledAt ? ` · programada ${new Date(when.scheduledAt).toLocaleDateString("es-ES")}` : ""}</span>
                     </span>
+                    {c.video && <Film size={16} className="shrink-0 text-gold" aria-label="Con vídeo" />}
                     <Badge tone={st.tone}>{st.label}</Badge>
                   </button>
                 </li>

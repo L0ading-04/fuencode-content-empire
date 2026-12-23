@@ -3,6 +3,7 @@ import { listAccounts, listAgents, updateAgent } from "../lib/data";
 import type { Account, Agent } from "../lib/types";
 import { Button } from "../components/ui/Button";
 import { Check, Minus } from "lucide-react";
+import { Automation } from "../components/Automation";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
 import { Segmented } from "../components/ui/Segmented";
@@ -14,7 +15,7 @@ import { supabaseConfigured } from "../lib/supabase";
 import { fmtUsd } from "../lib/format";
 import { THEMES, getTheme, setTheme, type ThemeId } from "../lib/theme";
 
-type Tab = "connections" | "models" | "budgets" | "security" | "users" | "look";
+type Tab = "connections" | "automation" | "models" | "budgets" | "security" | "users" | "look";
 
 export default function Settings() {
   const [tab, setTab] = useState<Tab>("connections");
@@ -24,6 +25,7 @@ export default function Settings() {
       <div className="mb-5 overflow-x-auto">
         <Segmented label="Secciones de configuración" value={tab} onChange={setTab} options={[
           { value: "connections", label: "Conexiones y APIs" },
+          { value: "automation", label: "Automatización" },
           { value: "models", label: "Modelos de IA" },
           { value: "budgets", label: "Presupuestos y agentes" },
           { value: "security", label: "Seguridad" },
@@ -33,6 +35,7 @@ export default function Settings() {
       </div>
       {tab === "look" && <Appearance />}
       {tab === "connections" && <Connections />}
+      {tab === "automation" && <Automation />}
       {tab === "models" && <Models />}
       {tab === "budgets" && <Budgets />}
       {tab === "security" && <Security />}

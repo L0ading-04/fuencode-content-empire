@@ -46,6 +46,8 @@ export interface Publication {
   publishedAt: string | null;
   contentItemId: string | null;
   approvalId: string | null;
+  /** Enlace pegado a mano tras subir el vídeo a la red. */
+  externalUrl?: string | null;
 }
 
 /** Campos editables de una cuenta (formulario crear/configurar). */
@@ -107,9 +109,16 @@ export interface ContentItem {
   idea: string;
   script: string;
   visualPrompts: string[];
+  /** Vídeo montado, guardado en el bucket privado `videos`. */
+  video: ContentVideo | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ContentVideo { path: string; name: string; size: number }
+
+/** Clave con la que n8n entra en la app. El valor solo se ve al crearla. */
+export interface AutomationKey { id: string; name: string; lastUsedAt: string | null; createdAt: string }
 
 export type ContentPatch = Partial<Pick<ContentItem, "title" | "stage" | "idea" | "script" | "visualPrompts">>;
 

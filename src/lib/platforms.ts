@@ -57,3 +57,14 @@ export const PLATFORMS: Platform[] = [
 ];
 
 export const platformById = (id: PlatformId) => PLATFORMS.find((p) => p.id === id)!;
+
+const HOSTS: Record<PlatformId, RegExp> = {
+  instagram: /^(www\.)?instagram\.com$/,
+  tiktok: /^((www|vm|vt)\.)?tiktok\.com$/,
+  youtube: /^((www|m)\.)?youtube\.com$|^youtu\.be$/,
+};
+
+/** ¿Es un enlace https a un vídeo de esa red? */
+export function isPlatformUrl(id: PlatformId, url: string): boolean {
+  try { const u = new URL(url); return u.protocol === "https:" && HOSTS[id].test(u.hostname) && u.pathname.length > 1; } catch { return false; }
+}

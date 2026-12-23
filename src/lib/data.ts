@@ -1,6 +1,7 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, ContentItem, ContentPatch, ContentStatus, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
+import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, AutomationKey, ContentItem, ContentPatch, ContentStatus, ContentVideo, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
 import { AGENT_DEFAULT_MODEL } from "./models";
+import { platformById, isPlatformUrl } from "./platforms";
 import { DEMO_READONLY, demoData, demoVideoDetail, isDemo } from "./demo";
 
 // Capa de datos única. Sin Supabase configurado devuelve listas vacías y la
@@ -113,7 +114,7 @@ export async function listPublications(): Promise<Publication[]> {
   return (data ?? []).map((r) => ({
     id: r.id, accountId: r.account_id, platform: r.platform, title: r.title, status: r.status,
     scheduledAt: r.scheduled_at, publishedAt: r.published_at,
-    contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null,
+    contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null, externalUrl: r.external_url ?? null,
   }));
 }
 
@@ -213,6 +214,11 @@ export async function suggestAccounts(topic: string, platform: string | null, la
 // ---------------------------------------------------------------------------
 // Content Studio (Fase 5)
 
+function rowToVideo(assets: unknown): ContentVideo | null {
+  const v = (assets as { video?: Partial<ContentVideo> } | null)?.video;
+  return v && typeof v.path === "string" ? { path: v.path, name: v.name ?? "vídeo", size: Number(v.size ?? 0) } : null;
+}
+
 export function rowToContent(r: Row): ContentItem {
   const prompts = Array.isArray(r.visual_prompts) ? (r.visual_prompts as unknown[]).filter((x): x is string => typeof x === "string") : [];
   return {
@@ -224,6 +230,7 @@ export function rowToContent(r: Row): ContentItem {
     idea: (r.idea as string) ?? "",
     script: (r.script as string) ?? "",
     visualPrompts: prompts,
+    video: rowToVideo(r.assets),
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   };
@@ -265,8 +272,43 @@ export async function updateContent(item: ContentItem, patch: ContentPatch): Pro
   return rowToContent(data);
 }
 
+// ---------------------------------------------------------------- Vídeos
+
+const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
+export const MAX_VIDEO_MB = 50;
+
+/** Sube el vídeo de una pieza al almacén privado y sustituye al anterior. */
+export async function uploadVideo(item: ContentItem, file: File): Promise<ContentItem> {
+  const client = db();
+  const ext = VIDEO_TYPES[file.type];
+  if (!ext) throw new Error("El vídeo tiene que ser MP4, MOV o WebM");
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`El vídeo supera los ${MAX_VIDEO_MB} MB`);
+  const { data: auth } = await client.auth.getSession();
+  if (!auth.session) throw new Error("Tu sesión ha caducado: vuelve a entrar");
+  const path = `${auth.session.user.id}/${item.id}/${crypto.randomUUID()}.${ext}`;
+  const { error: upErr } = await client.storage.from("videos").upload(path, file, { contentType: file.type });
+  fail(upErr);
+  const video: ContentVideo = { path, name: file.name, size: file.size };
+  // Cambiar el vídeo de una pieza ya revisada obliga a aprobarla otra vez.
+  const { data, error } = await client.from("content_items").update({ assets: { video }, stage: Math.max(item.stage, 9), status: "in_progress" }).eq("id", item.id).select().single();
+  if (error) {
+    await client.storage.from("videos").remove([path]);
+    fail(error);
+  }
+  if (item.video) await client.storage.from("videos").remove([item.video.path]);
+  await audit("content.video", item.id, item.accountId, { name: file.name, size: file.size });
+  return rowToContent(data!);
+}
+
+/** Enlace temporal (1 hora) para ver un vídeo privado. */
+export async function videoUrl(video: ContentVideo): Promise<string> {
+  const { data, error } = await db().storage.from("videos").createSignedUrl(video.path, 3600);
+  fail(error);
+  return data!.signedUrl;
+}
+
 export async function sendToReview(item: ContentItem): Promise<ContentItem> {
-  if (!item.script.trim()) throw new Error("Escribe el guion antes de enviarlo a revisión");
+  if (!item.script.trim() && !item.video) throw new Error("Escribe el guion o sube el vídeo antes de enviarlo a revisión");
   const { data, error } = await db().from("content_items").update({ status: "in_review", stage: Math.max(item.stage, 11) }).eq("id", item.id).select().single();
   fail(error);
   await audit("content.review", item.id, item.accountId, { title: item.title });
@@ -317,6 +359,35 @@ export async function schedulePublication(item: ContentItem, account: Account, w
   return {
     id: data.id, accountId: data.account_id, platform: data.platform, title: data.title, status: data.status,
     scheduledAt: data.scheduled_at, publishedAt: data.published_at, contentItemId: data.content_item_id, approvalId: data.approval_id,
+  };
+}
+
+/**
+ * Enlaza una pieza aprobada con el vídeo que Thomas ha subido a mano a la red.
+ * No la marca como publicada: eso lo hace el servidor cuando la API lo confirma.
+ */
+export async function linkPublication(item: ContentItem, account: Account, scheduled: Publication | undefined, url: string): Promise<Publication> {
+  if (item.status !== "approved") throw new Error("Solo se pueden enlazar piezas aprobadas");
+  const link = url.trim();
+  if (!isPlatformUrl(account.platform, link)) throw new Error(`Pega el enlace del vídeo en ${platformById(account.platform).name}`);
+  let row: Row;
+  if (scheduled) {
+    const { data, error } = await db().from("publications").update({ external_url: link }).eq("id", scheduled.id).select().single();
+    fail(error); row = data!;
+  } else {
+    const approval = await latestApproval(item.id);
+    if (!approval || approval.decision !== "approved") throw new Error("Esta pieza no tiene una aprobación válida");
+    const { data, error } = await db().from("publications").insert({
+      account_id: item.accountId, content_item_id: item.id, approval_id: approval.id,
+      platform: account.platform, title: item.title, status: "approved", external_url: link,
+    }).select().single();
+    fail(error); row = data!;
+  }
+  await audit("publication.link", row.id as string, item.accountId, { title: item.title, url: link });
+  return {
+    id: row.id as string, accountId: item.accountId, platform: account.platform, title: row.title as string, status: row.status as Publication["status"],
+    scheduledAt: (row.scheduled_at as string) ?? null, publishedAt: (row.published_at as string) ?? null,
+    contentItemId: item.id, approvalId: row.approval_id as string, externalUrl: link,
   };
 }
 
@@ -473,4 +544,34 @@ export async function getVideoDetail(pub: Publication): Promise<VideoDetail> {
   const approval = content ? await latestApproval(content.id) : null;
   const viewsHistory = (historyRes.data ?? []).filter((r) => r.views !== null).map((r) => ({ d: r.captured_on as string, v: Number(r.views) }));
   return { content, approval, viewsHistory, costUsd: null };
+}
+
+// ---------------------------------------------------------------------------
+// Automatización (n8n)
+
+const rowToKey = (r: Row): AutomationKey => ({ id: r.id as string, name: r.name as string, lastUsedAt: (r.last_used_at as string) ?? null, createdAt: r.created_at as string });
+
+export async function listAutomationKeys(): Promise<AutomationKey[]> {
+  if (isDemo() || !supabase) return [];
+  const { data, error } = await supabase.from("automation_keys").select("id,name,last_used_at,created_at").order("created_at");
+  fail(error);
+  return (data ?? []).map(rowToKey);
+}
+
+/** Crea una clave para n8n. Se guarda solo su hash: `secret` no se puede volver a ver. */
+export async function createAutomationKey(name: string): Promise<{ key: AutomationKey; secret: string }> {
+  if (!name.trim()) throw new Error("Ponle un nombre a la clave");
+  const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const secret = `fce_${hex(crypto.getRandomValues(new Uint8Array(32)))}`;
+  const hash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret))));
+  const { data, error } = await db().from("automation_keys").insert({ name: name.trim(), key_hash: hash }).select("id,name,last_used_at,created_at").single();
+  fail(error);
+  await audit("automation_key.create", data!.id, null, { name: name.trim() });
+  return { key: rowToKey(data!), secret };
+}
+
+export async function deleteAutomationKey(key: AutomationKey): Promise<void> {
+  const { error } = await db().from("automation_keys").delete().eq("id", key.id);
+  fail(error);
+  await audit("automation_key.delete", key.id, null, { name: key.name });
 }

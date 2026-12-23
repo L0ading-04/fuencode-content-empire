@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { X, Send, Check, Ban, CalendarClock, Archive, Trash2 } from "lucide-react";
+import { X, Send, Check, Ban, CalendarClock, Archive, Trash2, Link2 } from "lucide-react";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 import { PlatformMark } from "./ui/PlatformMark";
 import { field } from "./AccountForm";
 import { PIPELINE_STEPS } from "../lib/agents";
-import { archiveContent, cancelPublication, decideContent, schedulePublication, sendToReview, updateContent } from "../lib/data";
+import { VideoField } from "./VideoField";
+import { archiveContent, cancelPublication, decideContent, linkPublication, schedulePublication, sendToReview, updateContent } from "../lib/data";
 import type { Account, ContentItem, ContentStatus, Publication } from "../lib/types";
 
 export const CONTENT_STATUS: Record<ContentStatus, { label: string; tone: "neutral" | "gold" | "teal" | "bad" }> = {
@@ -32,6 +33,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
   const [v, setV] = useState({ title: item.title, idea: item.idea, script: item.script, prompts: item.visualPrompts.join("\n"), stage: item.stage });
   const [note, setNote] = useState("");
   const [when, setWhen] = useState("");
+  const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -70,6 +72,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5 text-sm">
+          <VideoField item={item} disabled={dirty} onChange={onChange} />
           <label className="block"><span className="mb-1.5 block text-fog-2">Título</span>
             <input className={field} value={v.title} maxLength={140} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
           <label className="block"><span className="mb-1.5 block text-fog-2">Etapa</span>
@@ -92,7 +95,7 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
           {(item.status === "in_progress" || item.status === "rejected") && (
             <section className="tile p-4">
               <h3 className="font-medium text-paper">Revisión humana</h3>
-              <p className="mt-1 text-fog">Cuando el guion esté listo, envíalo a revisión. Nada se programa sin tu aprobación.</p>
+              <p className="mt-1 text-fog">Cuando el guion o el vídeo estén listos, envíala a revisión. Nada se programa sin tu aprobación.</p>
               <Button className="mt-3" disabled={busy || dirty} onClick={() => run(async () => onChange(await sendToReview(item)))}><Send size={16} />Enviar a revisión</Button>
               {dirty && <p className="mt-2 text-fog">Guarda los cambios antes de enviarla.</p>}
             </section>
@@ -122,19 +125,28 @@ export function ContentEditor({ item, account, publications, onClose, onChange, 
                   onPublications([...publications, pub]); setWhen("");
                 })}><CalendarClock size={16} />Programar</Button>
               </div>
+              <form className="mt-4 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+                const target = scheduled.find((p) => p.status !== "published");
+                const pub = await linkPublication(item, account, target, link);
+                onPublications([...publications.filter((p) => p.id !== pub.id), pub]); setLink("");
+              }); }}>
+                <label className="block"><span className="mb-1.5 block text-fog-2">¿Ya la has subido tú? Pega el enlace del vídeo</span>
+                  <input className={field} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" /></label>
+                <Button type="submit" className="mt-2" disabled={busy || !link.trim() || dirty}><Link2 size={16} />Enlazar vídeo</Button>
+              </form>
             </section>
           )}
 
           {scheduled.length > 0 && (
             <section>
-              <h3 className="mb-2 font-medium text-paper">En el calendario</h3>
+              <h3 className="mb-2 font-medium text-paper">{scheduled.some((p) => p.scheduledAt) ? "En el calendario" : "En la red"}</h3>
               <ul className="space-y-2">
                 {scheduled.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
-                    <span>{p.scheduledAt ? fmtDateTime(p.scheduledAt) : "Sin fecha"} · {p.status === "published" ? "Publicada" : "Programada"}</span>
+                    <span>{p.scheduledAt ? `${fmtDateTime(p.scheduledAt)} · ` : ""}{p.status === "published" ? "Publicada" : p.externalUrl ? "Enlazada, sin confirmar por la red" : "Programada"}{p.externalUrl && <> · <a className="text-gold hover:underline" href={p.externalUrl} target="_blank" rel="noreferrer">Ver</a></>}</span>
                     {p.status !== "published" && (
-                      <Button variant="ghost" aria-label={`Cancelar programación de ${fmtDateTime(p.scheduledAt ?? "")}`} disabled={busy}
-                        onClick={() => run(async () => { await cancelPublication(p); onPublications(publications.filter((x) => x.id !== p.id)); })}><Trash2 size={16} />Cancelar</Button>
+                      <Button variant="ghost" aria-label={p.scheduledAt ? `Cancelar programación de ${fmtDateTime(p.scheduledAt)}` : "Quitar el enlace"} disabled={busy}
+                        onClick={() => run(async () => { await cancelPublication(p); onPublications(publications.filter((x) => x.id !== p.id)); })}><Trash2 size={16} />{p.scheduledAt ? "Cancelar" : "Quitar"}</Button>
                     )}
                   </li>
                 ))}

@@ -74,3 +74,14 @@ métricas, avisos            voz, montaje, subtítulos
 ## Demo en directo y paletas (0.10.0)
 - `src/lib/demoLive.ts`: almacén en memoria con un "latido" cada 4,5 s; solo corre con el modo demo activo (lo arranca `Shell`). `DemoToasts` y `LivePanel` lo leen. Nunca escribe en Supabase.
 - `src/lib/theme.ts`: paletas por `data-theme` en `<html>` que redefinen `--color-gold*` (color principal) y `--color-teal*` (estados activos). Las luces de fondo usan `color-mix` sobre esas variables.
+
+## Vídeos (0.13.0)
+- Bucket privado `videos`, ruta `<usuario>/<pieza>/<archivo>`; solo se sube a piezas propias. La app los reproduce con enlaces firmados de 1 hora. El tope de 50 MB es el del plan Free de Supabase.
+- La referencia vive en `content_items.assets.video` (`path`, `name`, `size`).
+
+## Automatización con n8n (0.13.0)
+- Edge Function `automation`, **desplegada con `verify_jwt = false`**: se autentica con la cabecera `x-automation-key`, cuyo hash SHA-256 está en `automation_keys`. Usa `service_role`, así que toda consulta filtra por el dueño de la clave.
+- Acciones: `draft_jobs` y `save_draft` (guiones), `youtube_jobs` y `save_youtube` (cifras). Los topes (0,50 $ al día y 5 piezas en curso por cuenta) se comprueban en `draft_jobs`.
+- `published` solo se escribe cuando YouTube responde que el vídeo enlazado es público. Exige aprobación, como el resto.
+- Flujos en n8n: "Fuencode · Guion diario por canal" (`jcM5n8o9GbvgQfG0`, 8:00) y "Fuencode · Métricas de YouTube" (`ZRYyelIzMpDLkem8`, 21:00). Credenciales: Header Auth `x-automation-key` y Query Auth `key` (YouTube Data API).
+- TikTok e Instagram no dan cifras sin su app de desarrollador y OAuth (Fase 6): hasta entonces, a mano en Rendimiento.

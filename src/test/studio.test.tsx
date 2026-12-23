@@ -8,12 +8,14 @@ vi.mock("../lib/supabase", () => ({ supabase: { auth: { signOut: vi.fn() } }, su
 vi.mock("../lib/auth", () => ({ useAuth: () => ({ session: { user: { email: "thomas@example.com" } }, loading: false }) }));
 
 const acc: Account = { id: "a1", name: "Misterios", handle: "", platform: "tiktok", niche: "", language: "es", audience: "", strategy: "", status: "active", connected: false, createdAt: "2026-12-13T10:00:00Z" };
-const base: ContentItem = { id: "c1", accountId: "a1", title: "El faro", stage: 5, status: "in_progress", idea: "Historia del faro", script: "", visualPrompts: [], createdAt: "2026-12-13T10:00:00Z", updatedAt: "2026-12-13T10:00:00Z" };
+const base: ContentItem = { id: "c1", accountId: "a1", title: "El faro", stage: 5, status: "in_progress", idea: "Historia del faro", script: "", visualPrompts: [], video: null, createdAt: "2026-12-13T10:00:00Z", updatedAt: "2026-12-13T10:00:00Z" };
 
 const data = vi.hoisted(() => ({
   listAccounts: vi.fn(), listContent: vi.fn(), listPublications: vi.fn(),
   createContent: vi.fn(), updateContent: vi.fn(), sendToReview: vi.fn(), decideContent: vi.fn(),
   archiveContent: vi.fn(), schedulePublication: vi.fn(), cancelPublication: vi.fn(),
+  linkPublication: vi.fn(), uploadVideo: vi.fn(), videoUrl: vi.fn(async () => "blob:video"), MAX_VIDEO_MB: 50,
+  listAutomationKeys: vi.fn(async (): Promise<unknown[]> => []), createAutomationKey: vi.fn(), deleteAutomationKey: vi.fn(),
 }));
 vi.mock("../lib/data", () => data);
 
@@ -94,5 +96,45 @@ describe("Content Studio", () => {
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/Programada/)).toBeTruthy();
     expect(within(dialog).queryByText(/Publicada/)).toBeNull();
+  });
+
+  it("sube el vídeo, lo reproduce y enseña el error si falla", async () => {
+    data.listContent.mockResolvedValue([base]);
+    data.uploadVideo.mockRejectedValueOnce(new Error("El vídeo supera los 50 MB"));
+    data.uploadVideo.mockResolvedValueOnce({ ...base, stage: 9, video: { path: "u/c1/x.mp4", name: "faro.mp4", size: 2097152 } });
+    renderStudio();
+    fireEvent.click(await screen.findByRole("button", { name: /El faro/ }));
+    const dialog = screen.getByRole("dialog");
+    const file = new File(["x"], "faro.mp4", { type: "video/mp4" });
+    fireEvent.change(within(dialog).getByLabelText("Archivo de vídeo"), { target: { files: [file] } });
+    expect((await within(dialog).findByRole("alert")).textContent).toBe("El vídeo supera los 50 MB");
+    fireEvent.change(within(dialog).getByLabelText("Archivo de vídeo"), { target: { files: [file] } });
+    expect(await within(dialog).findByText(/faro\.mp4 · 2\.0 MB/)).toBeTruthy();
+    await waitFor(() => expect(dialog.querySelector("video")?.getAttribute("src")).toBe("blob:video"));
+  });
+
+  it("enlaza un vídeo subido a mano sin darlo por publicado", async () => {
+    data.listContent.mockResolvedValue([{ ...base, status: "approved", stage: 12 }]);
+    const url = "https://www.tiktok.com/@x/video/1";
+    data.linkPublication.mockResolvedValue({ id: "p1", accountId: "a1", platform: "tiktok", title: "El faro", status: "approved", scheduledAt: null, publishedAt: null, contentItemId: "c1", approvalId: "ap1", externalUrl: url });
+    renderStudio();
+    fireEvent.click(await screen.findByRole("tab", { name: "Aprobadas" }));
+    fireEvent.click(await screen.findByRole("button", { name: /El faro/ }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Pega el enlace/), { target: { value: url } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Enlazar vídeo/ }));
+    expect(await within(dialog).findByText(/sin confirmar por la red/)).toBeTruthy();
+    expect(within(dialog).queryByText(/Publicada/)).toBeNull();
+  });
+});
+
+describe("Ajustes > Automatización", () => {
+  it("crea una clave y la enseña una sola vez", async () => {
+    data.createAutomationKey.mockResolvedValue({ key: { id: "k1", name: "n8n", lastUsedAt: null, createdAt: "2026-12-23T10:00:00Z" }, secret: "fce_abc" });
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={["/settings"]}><App /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Automatización" }));
+    fireEvent.click(screen.getByRole("button", { name: "Crear clave" }));
+    expect(await screen.findByText("fce_abc")).toBeTruthy();
+    expect(screen.getByText(/sin usar todavía/)).toBeTruthy();
   });
 });
