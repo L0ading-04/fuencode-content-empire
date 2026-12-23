@@ -101,7 +101,7 @@ function ProfileHero({ account, onTab }: { account: Account; onTab: (t: Tab) => 
   const [a, b] = paletteFor(account.name);
   const platform = PLATFORMS.find((p) => p.id === account.platform);
   return (
-    <section className="surface mb-4 overflow-hidden !p-0">
+    <section className="surface tilt mb-4 overflow-hidden !p-0" data-tilt="2.5">
       <div className="relative h-28 sm:h-40" style={{ background: `radial-gradient(70% 140% at 85% 0%, ${a}cc, transparent 60%), radial-gradient(60% 120% at 10% 100%, ${b}, transparent 70%), linear-gradient(120deg, ${b}, #0f1114)` }} aria-hidden>
         <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent" />
@@ -145,9 +145,9 @@ function VideoGrid({ videos, account }: { videos: RankedVideo[]; account: Accoun
         {sorted.slice(0, limit).map((v) => {
           const hit = v.vsAccount >= 2;
           return (
-            <li key={v.publication.id}>
+            <li key={v.publication.id} className="lift">
              <button type="button" onClick={() => setOpen(v)} aria-label={`Ver detalle: ${v.publication.title}`} className="group block w-full rounded-lg text-left">
-              <div className="relative transition-transform duration-200 group-hover:-translate-y-0.5 group-focus-visible:-translate-y-0.5">
+              <div className="tilt rounded-xl" data-tilt="12">
                 <VideoThumb size="fill" title={v.publication.title} niche={account.niche} platform={account.platform} />
                 <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white backdrop-blur"><Eye size={12} aria-hidden />{fmtCompact(v.views)}</span>
                 {hit && <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-gold px-1.5 py-0.5 text-xs font-semibold text-coal"><Flame size={12} aria-hidden />×{v.vsAccount}</span>}
