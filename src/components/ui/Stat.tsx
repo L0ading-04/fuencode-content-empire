@@ -4,7 +4,7 @@ export function Stat({ label, value, hint, accent }: { label: string; value: str
   return (
     <div className="min-w-0">
       <p className="text-[13px] text-fog">{label}</p>
-      <p className={`num mt-1 font-display text-[28px] leading-none ${color}`}>{value ?? "—"}</p>
+      <p className={`num mt-1 font-display text-[22px] leading-none sm:text-[28px] ${color}`}>{value ?? "—"}</p>
       {hint && <p className="mt-1.5 text-xs text-fog">{hint}</p>}
     </div>
   );

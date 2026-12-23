@@ -31,7 +31,7 @@ function Counter({ label, value, money, accent }: { label: string; value: number
   return (
     <div>
       <p className="font-mono text-xs uppercase tracking-wider text-fog-2">{label}</p>
-      <p className={`mt-1 font-display text-3xl tabular-nums ${accent ?? "text-paper"}`}>
+      <p className={`mt-1 font-display text-2xl tabular-nums sm:text-3xl ${accent ?? "text-paper"}`}>
         {money ? fmtUsd(Math.round(v * 100) / 100) : Math.round(v).toLocaleString("es-ES")}
       </p>
     </div>
@@ -48,7 +48,7 @@ export function LivePanel() {
       meta={<span className="flex items-center gap-2 font-mono text-xs text-gold"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-70" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-teal" /></span>DEMO</span>}
     >
       <div className="grid gap-6 lg:grid-cols-5">
-        <div className="grid grid-cols-3 gap-4 lg:col-span-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-3">
           <Counter label="Visitas hoy" value={live.viewsToday} />
           <Counter label="Facturado hoy" value={live.revenueToday} money accent="text-gold" />
           <Counter label="Seguidores hoy" value={live.followersToday} accent="text-teal" />

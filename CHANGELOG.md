@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 · 2026-12-23 · Cristal estilo Apple, 3D y app dentro del panel
+- Superficies de cristal más translúcidas con canto de luz, y tres luces de fondo a distinta profundidad que siguen al puntero.
+- Relieve 3D: la cabecera de la cuenta y las miniaturas giran hacia el puntero; en el móvil se levantan al desplazarse. Se apaga con "reducir movimiento".
+- Dentro del panel de la VPS (`data-embed`) el fondo es transparente.
+- Móvil: las cifras largas de Overview y de la cuenta ya no se pisan.
+- Pruebas: 63 en Vitest.
+
 ## 0.13.0 · 2026-12-23 · Vídeos en el estudio y entrada para n8n
 - Content Studio: cada pieza puede llevar su vídeo (MP4, MOV o WebM, hasta 50 MB). Se sube con botón o arrastrando y se ve en la ficha. Cambiarlo obliga a aprobar otra vez.
 - Una pieza aprobada se puede enlazar con el vídeo subido a mano a la red. Queda "sin confirmar" hasta que la API lo confirma.

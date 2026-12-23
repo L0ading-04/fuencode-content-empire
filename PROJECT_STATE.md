@@ -23,6 +23,7 @@
 - Repo público (Thomas eligió privado; se le explicó cómo cambiarlo).
 
 ## Pendiente
+- 0.14.0: cristal estilo Apple, relieve 3D (`lib/motion.ts`) y modo incrustado (`data-embed`) para `panel.fuencode.tech/os/#empire`. El panel lleva una copia compilada: al cambiar la app hay que volver a instalarla (`fuencode-infra`, `panel-os/instalar-empire.sh`).
 - 0.13.0: migración `videos_automation` aplicada y función `automation` desplegada el 23-dic (`verify_jwt = false`). Falta que Thomas cree la clave en Ajustes > Automatización.
 - n8n: la prueba de n8n Cloud ha terminado (23-dic). Thomas ha elegido su VPS, donde ya hay un n8n (`n8n.fuencode.tech`, repo `fuencode-infra`): pasar los flujos y crear allí las credenciales.
 - Secreto `ANTHROPIC_API_KEY` en Supabase (Thomas lo pega él en Edge Functions > Secrets; nunca en el chat). Sin él el chat muestra "falta la clave".

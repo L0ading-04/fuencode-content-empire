@@ -13,7 +13,7 @@ export function VideoThumb({ title, niche, platform, thumbnailUrl, size = "sm" }
   const h = hash(title);
   const [a, b, c] = PALETTES[h % PALETTES.length];
   const Icon = nicheIcon(niche);
-  const dims = size === "fill" ? "aspect-[9/16] w-full" : size === "md" ? "h-24 w-[68px]" : "h-14 w-10";
+  const dims = size === "fill" ? "aspect-[9/16] w-full !rounded-xl" : size === "md" ? "h-24 w-[68px]" : "h-14 w-10";
   return (
     <span className={`relative inline-block shrink-0 overflow-hidden rounded-lg border border-white/10 shadow-[0_6px_16px_-8px_rgb(0_0_0/0.8)] ${dims}`} aria-hidden>
       {thumbnailUrl ? <img src={thumbnailUrl} alt="" className="size-full object-cover" /> : (

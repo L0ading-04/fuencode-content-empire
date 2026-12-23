@@ -17,7 +17,7 @@ export function Shell() {
   }, [demo]);
   return (
     <div className="flex min-h-full">
-      <div className="ambient" aria-hidden />
+      <div className="ambient" aria-hidden><i /><i /><i /></div>
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-white/[0.07] bg-white/[0.025] backdrop-blur-2xl lg:block">
         <Sidebar />
       </aside>
