@@ -23,8 +23,8 @@
 - Repo público (Thomas eligió privado; se le explicó cómo cambiarlo).
 
 ## Pendiente
-- Poner en marcha la 0.13.0: aplicar `20261223160000_videos_automation.sql`, desplegar `automation` (`verify_jwt = false`), fusionar y crear la clave en Ajustes > Automatización.
-- n8n: la prueba de la instancia ha terminado (23-dic) y no ejecuta ningún flujo hasta tener un plan.
+- 0.13.0: migración `videos_automation` aplicada y función `automation` desplegada el 23-dic (`verify_jwt = false`). Falta que Thomas cree la clave en Ajustes > Automatización.
+- n8n: la prueba de n8n Cloud ha terminado (23-dic). Thomas ha elegido su VPS, donde ya hay un n8n (`n8n.fuencode.tech`, repo `fuencode-infra`): pasar los flujos y crear allí las credenciales.
 - Secreto `ANTHROPIC_API_KEY` en Supabase (Thomas lo pega él en Edge Functions > Secrets; nunca en el chat). Sin él el chat muestra "falta la clave".
 - Prueba real del chat con el navegador integrado del PC de Thomas.
 - Fase 5b: voz en off, montaje FFmpeg y subtítulos (worker).
