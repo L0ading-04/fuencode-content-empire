@@ -21,7 +21,7 @@ export default function Settings() {
   const [tab, setTab] = useState<Tab>("connections");
   return (
     <>
-      <PageHeader n="08 · Settings" title="Configuración" lead="Conexiones, modelos de IA, presupuestos y seguridad." />
+      <PageHeader title="Configuración" lead="Conexiones, modelos de IA, presupuestos y seguridad." />
       <div className="mb-5 overflow-x-auto">
         <Segmented label="Secciones de configuración" value={tab} onChange={setTab} options={[
           { value: "connections", label: "Conexiones y APIs" },

@@ -1,9 +1,10 @@
 // Utilidades visuales compartidas: imágenes generadas (sin fotos externas) estables por texto.
-import { Coins, Eye, Landmark, Lightbulb, Plane, Sparkles, type LucideIcon } from "lucide-react";
+import { BookHeart, Coins, Cpu, Eye, Hourglass, Landmark, Languages, Lightbulb, Plane, Sparkles, type LucideIcon } from "lucide-react";
 
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
 const NICHE_ICONS: [RegExp, LucideIcon][] = [
+  [/dios|biblia|fe\b|espirit/i, BookHeart], [/estoic|filosof/i, Hourglass], [/ingl[eé]s|idioma/i, Languages], [/tecnolog|program|ciberseg/i, Cpu],
   [/miste|ocult|terror|enigma/i, Eye], [/curios|dato|ciencia/i, Lightbulb], [/histor/i, Landmark],
   [/finan|dinero|millon|ahorro/i, Coins], [/viaj|turis/i, Plane],
 ];

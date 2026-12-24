@@ -1,5 +1,6 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, AutomationKey, ContentItem, ContentPatch, ContentStatus, ContentVideo, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
+import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, AutomationKey, ContentItem, ContentPatch, ContentStatus, ContentVideo, PanelVideo, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
+import { panelUrl } from "./library";
 import { AGENT_DEFAULT_MODEL } from "./models";
 import { platformById, isPlatformUrl } from "./platforms";
 import { DEMO_READONLY, demoData, demoVideoDetail, isDemo } from "./demo";
@@ -114,7 +115,7 @@ export async function listPublications(): Promise<Publication[]> {
   return (data ?? []).map((r) => ({
     id: r.id, accountId: r.account_id, platform: r.platform, title: r.title, status: r.status,
     scheduledAt: r.scheduled_at, publishedAt: r.published_at,
-    contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null, externalUrl: r.external_url ?? null,
+    contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null, externalUrl: r.external_url ?? null, error: r.error ?? null,
   }));
 }
 
@@ -219,6 +220,12 @@ function rowToVideo(assets: unknown): ContentVideo | null {
   return v && typeof v.path === "string" ? { path: v.path, name: v.name ?? "vídeo", size: Number(v.size ?? 0) } : null;
 }
 
+const FILE = /^[\w-]+\.\w{2,4}$/;
+function rowToPanel(assets: unknown): PanelVideo | null {
+  const p = (assets as { panel?: Partial<PanelVideo> } | null)?.panel;
+  return p && typeof p.file === "string" && FILE.test(p.file) ? { file: p.file, poster: typeof p.poster === "string" && FILE.test(p.poster) ? p.poster : null } : null;
+}
+
 export function rowToContent(r: Row): ContentItem {
   const prompts = Array.isArray(r.visual_prompts) ? (r.visual_prompts as unknown[]).filter((x): x is string => typeof x === "string") : [];
   return {
@@ -231,6 +238,8 @@ export function rowToContent(r: Row): ContentItem {
     script: (r.script as string) ?? "",
     visualPrompts: prompts,
     video: rowToVideo(r.assets),
+    panel: rowToPanel(r.assets),
+    description: ((r.assets as { description?: string } | null)?.description) ?? "",
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   };
@@ -290,7 +299,7 @@ export async function uploadVideo(item: ContentItem, file: File): Promise<Conten
   fail(upErr);
   const video: ContentVideo = { path, name: file.name, size: file.size };
   // Cambiar el vídeo de una pieza ya revisada obliga a aprobarla otra vez.
-  const { data, error } = await client.from("content_items").update({ assets: { video }, stage: Math.max(item.stage, 9), status: "in_progress" }).eq("id", item.id).select().single();
+  const { data, error } = await client.from("content_items").update({ assets: { video, description: item.description ?? "" }, stage: Math.max(item.stage, 9), status: "in_progress" }).eq("id", item.id).select().single();
   if (error) {
     await client.storage.from("videos").remove([path]);
     fail(error);
@@ -308,7 +317,7 @@ export async function videoUrl(video: ContentVideo): Promise<string> {
 }
 
 export async function sendToReview(item: ContentItem): Promise<ContentItem> {
-  if (!item.script.trim() && !item.video) throw new Error("Escribe el guion o sube el vídeo antes de enviarlo a revisión");
+  if (!item.script.trim() && !item.video && !item.panel) throw new Error("Escribe el guion o sube el vídeo antes de enviarlo a revisión");
   const { data, error } = await db().from("content_items").update({ status: "in_review", stage: Math.max(item.stage, 11) }).eq("id", item.id).select().single();
   fail(error);
   await audit("content.review", item.id, item.accountId, { title: item.title });
@@ -325,6 +334,59 @@ export async function decideContent(item: ContentItem, decision: Approval["decis
   fail(error);
   await audit(`content.${decision}`, item.id, item.accountId, { title: item.title, note });
   return rowToContent(data);
+}
+
+export const MAX_TITLE = 100;
+export const MAX_DESCRIPTION = 5000;
+/** Las redes rechazan < y >, y cortan los textos largos. */
+export const cleanText = (s: string, max: number) => s.replace(/[<>]/g, "").trim().slice(0, max).trim();
+
+/** Lleva al almacén privado la copia que sirve el panel; sin eso el servidor no podría publicarla. */
+async function storePanelVideo(item: ContentItem): Promise<ContentVideo | null> {
+  if (item.video || !item.panel) return item.video;
+  const url = panelUrl(item.panel.file);
+  if (!url) throw new Error("Este vídeo solo está en tu panel: ábrelo en panel.fuencode.tech para aprobarlo");
+  const res = await fetch(url);
+  const blob = res.ok ? await res.blob() : null;
+  if (!blob || blob.type !== "video/mp4") throw new Error("El panel no ha podido leer el vídeo. Recarga la página y vuelve a intentarlo");
+  if (blob.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`El vídeo supera los ${MAX_VIDEO_MB} MB`);
+  const { data: auth } = await db().auth.getSession();
+  if (!auth.session) throw new Error("Tu sesión ha caducado: vuelve a entrar");
+  const path = `${auth.session.user.id}/${item.id}/${crypto.randomUUID()}.mp4`;
+  const { error } = await db().storage.from("videos").upload(path, blob, { contentType: "video/mp4" });
+  fail(error);
+  return { path, name: item.panel.file, size: blob.size };
+}
+
+/** Aprueba un vídeo y lo deja programado con su título y descripción definitivos. */
+export async function approveVideo(item: ContentItem, account: Account, v: { title: string; description: string; when: Date }): Promise<void> {
+  if (item.status !== "in_review") throw new Error("Solo se puede decidir sobre piezas en revisión");
+  const title = cleanText(v.title, MAX_TITLE), description = cleanText(v.description, MAX_DESCRIPTION);
+  if (!title) throw new Error("El título no puede quedar vacío");
+  if (Number.isNaN(v.when.getTime()) || v.when.getTime() < Date.now()) throw new Error("Elige una fecha y hora futuras");
+  db(); // en modo demo se detiene aquí
+  const video = await storePanelVideo(item);
+  if (!video) throw new Error("Esta pieza todavía no tiene vídeo");
+  const { data, error } = await db().from("content_items").update({ title, assets: { video, description, ...(item.panel ? { panel: item.panel } : {}) } }).eq("id", item.id).select().single();
+  if (error) {
+    if (!item.video) await db().storage.from("videos").remove([video.path]);
+    fail(error);
+  }
+  await schedulePublication(await decideContent(rowToContent(data!), "approved", ""), account, v.when);
+}
+
+/** Cambia la hora de una publicación pendiente; si había fallado, crea un intento nuevo. */
+export async function reschedule(pub: Publication, item: ContentItem, account: Account, when: Date): Promise<void> {
+  if (Number.isNaN(when.getTime()) || when.getTime() < Date.now()) throw new Error("Elige una fecha y hora futuras");
+  if (pub.status === "failed") {
+    await schedulePublication(item, account, when);
+    await cancelPublication(pub);
+    return;
+  }
+  const { data, error } = await db().from("publications").update({ scheduled_at: when.toISOString() }).eq("id", pub.id).eq("status", "scheduled").select();
+  fail(error);
+  if (!data?.length) throw new Error("Esta publicación ya no se puede mover");
+  await audit("publication.reschedule", pub.id, pub.accountId, { title: pub.title, scheduled_at: when.toISOString() });
 }
 
 export async function latestApproval(itemId: string): Promise<Approval | null> {

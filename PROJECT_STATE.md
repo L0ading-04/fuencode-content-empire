@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 **Fase actual:** 5 (parte manual) terminada · **Siguiente:** clave de Claude (Thomas, ~15-16 dic) y prueba real del chat; después Fase 6
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-24
 
 ## Terminado y verificado
 - Fase 1: diagnóstico y arquitectura.
@@ -23,6 +23,7 @@
 - Repo público (Thomas eligió privado; se le explicó cómo cambiarlo).
 
 ## Pendiente
+- 0.15.0: carpetas por cuenta (`lib/library.ts`, `lib/useLibrary.tsx`, `pages/Library|Folder|Collection`). Cuentas reales creadas el 24-dic, todas en YouTube y sin conectar: Dios, Estoicismo, Inglés con thrillers y FuenCode, con un vídeo cada una por aprobar. Falta el publicador (contrato en ARCHITECTURE.md).
 - 0.14.0: cristal estilo Apple, relieve 3D (`lib/motion.ts`) y modo incrustado (`data-embed`) para `panel.fuencode.tech/os/#empire`. El panel lleva una copia compilada: al cambiar la app hay que volver a instalarla (`fuencode-infra`, `panel-os/instalar-empire.sh`).
 - 0.13.0: migración `videos_automation` aplicada y función `automation` desplegada el 23-dic (`verify_jwt = false`). Falta que Thomas cree la clave en Ajustes > Automatización.
 - n8n: la prueba de n8n Cloud ha terminado (23-dic). Thomas ha elegido su VPS, donde ya hay un n8n (`n8n.fuencode.tech`, repo `fuencode-infra`): pasar los flujos y crear allí las credenciales.

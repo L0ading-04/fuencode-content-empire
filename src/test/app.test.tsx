@@ -4,26 +4,25 @@ import { MemoryRouter } from "react-router-dom";
 // Estas pruebas cubren el modo sin base de datos.
 vi.mock("../lib/supabase", () => ({ supabase: null, supabaseConfigured: false }));
 import App from "../App";
-import { NAV } from "../lib/nav";
+import { LIBRARY_NAV, TOOLS_NAV } from "../lib/nav";
 
 const renderAt = (path: string) => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[path]}><App /></MemoryRouter>);
 
 describe("navegación", () => {
-  it("la barra lateral tiene exactamente las 8 secciones", () => {
+  it("la barra lateral agrupa biblioteca y herramientas", () => {
     renderAt("/");
-    const nav = screen.getAllByRole("navigation", { name: "Principal" })[0];
-    const links = nav.querySelectorAll("a");
-    expect(Array.from(links).map((a) => a.textContent)).toEqual(NAV.map((n) => `${n.n}${n.label}`));
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual([...LIBRARY_NAV, ...TOOLS_NAV].map((n) => n.label));
   });
 
-  it.each(NAV.map((n) => [n.to, n.n] as const))("%s se renderiza con su encabezado", (to, n) => {
+  it.each([["/", "Carpetas"], ["/por-aprobar", "Por aprobar"], ["/programados", "Programados"], ["/publicados", "Publicados"], ["/resumen", "Central de operaciones"], ["/analytics", "Rendimiento"], ["/revenue", "Ingresos y costes"], ["/calendar", "Calendario editorial"], ["/studio", "Estudio de contenido"], ["/accounts", "Tus cuentas"], ["/agents", "Equipo de agentes"], ["/settings", "Configuración"]])("%s se renderiza con su encabezado", (to, title) => {
     renderAt(to);
-    expect(screen.getByText(new RegExp(`^${n} ·`))).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
   });
 
   it("navega al hacer clic en la barra lateral", () => {
     renderAt("/");
-    fireEvent.click(screen.getAllByRole("link", { name: /Content Calendar/ })[0]);
+    fireEvent.click(screen.getByRole("link", { name: "Calendario" }));
     expect(screen.getByText("Calendario editorial")).toBeTruthy();
   });
 
@@ -35,7 +34,7 @@ describe("navegación", () => {
 
 describe("sin datos inventados", () => {
   it("Overview muestra guiones, no cifras, cuando no hay datos", () => {
-    renderAt("/");
+    renderAt("/resumen");
     expect(screen.getAllByText("—").length).toBe(7);
   });
 

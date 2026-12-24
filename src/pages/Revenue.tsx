@@ -45,7 +45,7 @@ export default function Revenue() {
 
   return (
     <>
-      <PageHeader n="07 · Revenue & Costs" title="Ingresos y costes" lead="Rentabilidad real por cuenta: lo que entra, lo que cuesta cada vídeo y lo que queda." actions={
+      <PageHeader title="Ingresos y costes" lead="Rentabilidad real por cuenta: lo que entra, lo que cuesta cada vídeo y lo que queda." actions={
         <div className="flex items-center gap-1">
           <Button variant="ghost" aria-label="Mes anterior" onClick={() => setMonth((m) => shiftMonth(m, -1))}><ChevronLeft size={18} /></Button>
           <span className="min-w-36 text-center" aria-live="polite">{monthLabel(month)}</span>

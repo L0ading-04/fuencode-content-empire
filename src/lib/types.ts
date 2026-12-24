@@ -48,6 +48,8 @@ export interface Publication {
   approvalId: string | null;
   /** Enlace pegado a mano tras subir el vídeo a la red. */
   externalUrl?: string | null;
+  /** Motivo legible si la red rechazó la publicación. */
+  error?: string | null;
 }
 
 /** Campos editables de una cuenta (formulario crear/configurar). */
@@ -111,10 +113,15 @@ export interface ContentItem {
   visualPrompts: string[];
   /** Vídeo montado, guardado en el bucket privado `videos`. */
   video: ContentVideo | null;
+  /** Copia servida por el panel de la VPS (/os/videos/): se sube al almacén al aprobar. */
+  panel?: PanelVideo | null;
+  /** Texto que acompaña al vídeo en la red. */
+  description?: string;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface PanelVideo { file: string; poster: string | null }
 export interface ContentVideo { path: string; name: string; size: number }
 
 /** Clave con la que n8n entra en la app. El valor solo se ve al crearla. */

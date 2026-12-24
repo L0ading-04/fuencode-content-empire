@@ -56,7 +56,7 @@ export default function Studio() {
 
   return (
     <>
-      <PageHeader n="04 · Content Studio" title="Estudio de contenido" lead="De la idea a la publicación en 12 pasos, con revisión humana antes de programar nada." />
+      <PageHeader title="Estudio de contenido" lead="De la idea a la publicación en 12 pasos, con revisión humana antes de programar nada." />
 
       <Panel title="Pipeline de producción" meta={`${active.filter((c) => c.status !== "approved").length} piezas en curso`} className="mb-6">
         <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">

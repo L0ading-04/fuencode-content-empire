@@ -10,6 +10,7 @@ vi.mock("../lib/auth", () => ({ useAuth: () => ({ session: auth.session, loading
 
 const acc: Account = { id: "a1", name: "Misterios", handle: "misterios", platform: "tiktok", niche: "Misterios e historias", language: "es", audience: "", strategy: "", status: "draft", connected: false, createdAt: "2026-12-13T10:00:00Z" };
 const data = vi.hoisted(() => ({
+  listContent: vi.fn(async (): Promise<unknown[]> => []),
   listAccounts: vi.fn(), getAccount: vi.fn(), createAccount: vi.fn(), updateAccount: vi.fn(), deleteAccount: vi.fn(),
   listAgentTasks: vi.fn(async (): Promise<unknown[]> => []), listPublications: vi.fn(async (): Promise<unknown[]> => []),
   listAgents: vi.fn(async (): Promise<unknown[]> => []), getOrCreateAccountAgent: vi.fn(), updateAgent: vi.fn(),
