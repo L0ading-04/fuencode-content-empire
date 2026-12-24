@@ -85,7 +85,7 @@ const fail = (p: Pub, error: string) => finish(p, { status: "failed", error }, "
 async function send(p: Pub, orgs: Org[]) {
   // Solo una ejecución se queda con la pieza: la otra no actualiza ninguna fila.
   const now = new Date().toISOString();
-  const { data: mine, error } = await db.from("publications").update({ claimed_at: now }).eq("id", p.id).eq("status", "scheduled").is("claimed_at", null).select("id");
+  const { data: mine, error } = await db.from("publications").update({ claimed_at: now, privacy: p.account.publish_privacy }).eq("id", p.id).eq("status", "scheduled").is("claimed_at", null).select("id");
   check(error);
   if (!mine?.length) return;
   let handedOver = false;
