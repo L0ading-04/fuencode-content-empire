@@ -1,5 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import { Shell } from "./components/layout/Shell";
+import Library from "./pages/Library";
+import Folder from "./pages/Folder";
+import Collection from "./pages/Collection";
 import Overview from "./pages/Overview";
 import Accounts from "./pages/Accounts";
 import AccountDetail from "./pages/AccountDetail";
@@ -22,7 +25,12 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
-        <Route index element={<Overview />} />
+        <Route index element={<Library />} />
+        <Route path="carpeta/:id" element={<Folder />} />
+        <Route path="por-aprobar" element={<Collection key="review" state="review" />} />
+        <Route path="programados" element={<Collection key="scheduled" state="scheduled" />} />
+        <Route path="publicados" element={<Collection key="published" state="published" />} />
+        <Route path="resumen" element={<Overview />} />
         <Route path="accounts" element={<Accounts />} />
         <Route path="accounts/:id" element={<AccountDetail />} />
         <Route path="agents" element={<Agents />} />

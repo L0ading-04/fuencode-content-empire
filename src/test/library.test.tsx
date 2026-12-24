@@ -1,0 +1,138 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { Account, ContentItem, Publication } from "../lib/types";
+
+vi.mock("../lib/supabase", () => ({ supabase: { auth: { signOut: vi.fn() } }, supabaseConfigured: true }));
+vi.mock("../lib/auth", () => ({ useAuth: () => ({ session: { user: { email: "t@example.com" } }, loading: false }) }));
+const data = vi.hoisted(() => ({
+  listAccounts: vi.fn(), listContent: vi.fn(), listPublications: vi.fn(), approveVideo: vi.fn(), decideContent: vi.fn(), reschedule: vi.fn(),
+  schedulePublication: vi.fn(), cancelPublication: vi.fn(), sendToReview: vi.fn(), createContent: vi.fn(), uploadVideo: vi.fn(),
+  latestApproval: vi.fn(async () => ({ note: "Otra voz" })), videoUrl: vi.fn(async () => "blob:v"), MAX_VIDEO_MB: 50,
+}));
+vi.mock("../lib/data", () => data);
+import App from "../App";
+import { buildEntries, dayTaken, inFolder, nextSlot, panelUrl, sortFolders, toLocalInput } from "../lib/library";
+
+const acc = (id: string, name: string, createdAt = "2026-12-01T00:00:00Z"): Account => ({ id, name, handle: "", platform: "youtube", niche: "", language: "es", audience: "", strategy: "", status: "draft", connected: false, createdAt });
+const item = (id: string, accountId: string, status: ContentItem["status"], extra: Partial<ContentItem> = {}): ContentItem => ({ id, accountId, title: `Vídeo ${id}`, stage: 11, status, idea: "", script: "", visualPrompts: [], video: { path: "u/v.mp4", name: "v.mp4", size: 1 }, panel: null, description: "", createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", ...extra });
+const pub = (id: string, contentItemId: string | null, status: Publication["status"], extra: Partial<Publication> = {}): Publication => ({ id, accountId: "a", platform: "youtube", title: `Pub ${id}`, status, scheduledAt: "2026-12-24T18:00:00Z", publishedAt: null, contentItemId, approvalId: "p", ...extra });
+const NOW = Date.parse("2026-12-24T12:00:00Z");
+const states = (i: ContentItem[], p: Publication[]) => buildEntries(i, p, NOW).map((e) => [e.title, e.state, e.problem]);
+
+describe("carpetas", () => {
+  it("coloca cada pieza una sola vez y en su estado", () => {
+    expect(states([item("1", "a", "in_review"), item("2", "a", "rejected"), item("3", "a", "approved"), item("4", "a", "approved"), item("5", "a", "approved", { video: null })], [pub("p3", "3", "scheduled")])).toEqual([
+      ["Pub p3", "scheduled", null], ["Vídeo 1", "review", null], ["Vídeo 2", "draft", "Pediste cambios"], ["Vídeo 4", "scheduled", "Sin hora: elige cuándo sale"], ["Vídeo 5", "draft", "Guion aprobado, falta el vídeo"],
+    ]);
+  });
+  it("avisa de fallos y horas pasadas, y no de retrasos de menos de 2 horas", () => {
+    expect(states([], [pub("x", null, "failed", { error: "Cuota agotada" }), pub("y", null, "scheduled", { scheduledAt: "2026-12-24T09:59:00Z" }), pub("z", null, "scheduled", { scheduledAt: "2026-12-24T10:30:00Z" })]).map((s) => s[2])).toEqual(["Cuota agotada", "Hora pasada: elige otra", null]);
+  });
+  it("una pieza devuelta a revisión no sigue en la cola", () => {
+    expect(states([item("1", "a", "in_review")], [pub("p", "1", "scheduled")])).toEqual([["Vídeo 1", "review", null]]);
+  });
+  it("ordena primero lo que hay que aprobar", () => {
+    const e = buildEntries([item("1", "c", "in_review"), item("2", "b", "in_progress")], [], NOW);
+    expect(sortFolders([acc("a", "A"), acc("b", "B"), acc("c", "C")], e).map((x) => x.id)).toEqual(["c", "b", "a"]);
+    expect(inFolder(e, "review", "b")).toEqual([]);
+  });
+  it("propone el siguiente día libre a las 18:00", () => {
+    const now = new Date(2026, 11, 24, 17, 45);
+    const taken = new Date(2026, 11, 25, 18).toISOString();
+    expect(nextSlot([], "a", now)).toEqual(new Date(2026, 11, 25, 18));
+    expect(nextSlot([pub("p", null, "scheduled", { scheduledAt: taken })], "a", now)).toEqual(new Date(2026, 11, 26, 18));
+    expect(nextSlot([], "a", new Date(2026, 11, 24, 9))).toEqual(new Date(2026, 11, 24, 18));
+  });
+  it("no deja dos vídeos de YouTube el mismo día de Madrid", () => {
+    const yt = acc("a", "A"), at = (s: string) => new Date(s), p = [pub("p", null, "scheduled", { scheduledAt: "2026-12-24T22:30:00Z" })];
+    expect(dayTaken(p, yt, at("2026-12-24T09:00:00Z"))).toBe(true);
+    expect(dayTaken(p, yt, at("2026-12-24T23:30:00Z"))).toBe(false);
+    expect(dayTaken(p, yt, at("2026-12-24T09:00:00Z"), "p")).toBe(false);
+    expect(dayTaken([{ ...p[0], status: "failed" }], yt, at("2026-12-24T09:00:00Z"))).toBe(false);
+    expect(dayTaken(p, { ...yt, id: "b" }, at("2026-12-24T09:00:00Z"))).toBe(false);
+  });
+  it("lo que se está enviando no se marca como pasado ni desaparece", () => {
+    const e = buildEntries([item("1", "a", "in_progress")], [pub("p", "1", "scheduled", { scheduledAt: "2026-12-24T09:00:00Z", claimedAt: "2026-12-24T09:01:00Z" })], NOW);
+    expect(e[0]).toMatchObject({ state: "scheduled", sending: true, problem: null });
+  });
+  it("solo usa la copia del panel dentro del panel", () => {
+    expect(panelUrl("dios.mp4")).toBeNull();
+    window.history.pushState({}, "", "/os/empire/index.html");
+    expect(panelUrl("dios.mp4")).toBe("/os/videos/dios.mp4");
+    window.history.pushState({}, "", "/");
+  });
+});
+
+describe("aprobar desde la carpeta", () => {
+  const renderAt = (p: string) => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[p]}><App /></MemoryRouter>);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    data.listAccounts.mockResolvedValue([acc("a", "Dios"), acc("b", "Vacía")]);
+    data.listContent.mockResolvedValue([item("1", "a", "in_review", { updatedAt: "2026-12-11T00:00:00Z" }), item("2", "a", "in_review")]);
+    data.listPublications.mockResolvedValue([]);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("al entrar se ve qué carpeta tiene algo por aprobar", async () => {
+    renderAt("/");
+    expect(await screen.findByRole("link", { name: "Dios: 2 por aprobar" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Vacía: nada por aprobar" })).toBeTruthy();
+    expect(screen.getByText("2 vídeos por aprobar")).toBeTruthy();
+  });
+  it("aprueba con título, descripción y hora, y pasa al siguiente", async () => {
+    data.approveVideo.mockImplementation(async () => { data.listContent.mockResolvedValue([item("2", "a", "in_review")]); });
+    renderAt("/carpeta/a");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Hola" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar y programar" }));
+    await waitFor(() => expect(data.approveVideo).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), expect.objectContaining({ id: "a" }), expect.objectContaining({ title: "Vídeo 1", description: "Hola" })));
+    expect(await within(screen.getByRole("dialog")).findByRole("heading", { name: "Vídeo 2" })).toBeTruthy();
+  });
+  it("si aprobar falla, el vídeo sigue abierto con el motivo", async () => {
+    data.approveVideo.mockRejectedValue(new Error("Elige una fecha y hora futuras"));
+    renderAt("/por-aprobar");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar y programar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Elige una fecha y hora futuras");
+  });
+  it("pedir cambios exige decir qué cambiar", async () => {
+    renderAt("/por-aprobar");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Pedir cambios" }));
+    expect((screen.getByRole("button", { name: "Pedir cambios" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("¿Qué hay que cambiar?"), { target: { value: "Otra voz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pedir cambios" }));
+    await waitFor(() => expect(data.decideContent).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "rejected", "Otra voz"));
+  });
+  it("avisa y bloquea si el día ya está ocupado", async () => {
+    const d = new Date(Date.now() + 5 * 86_400_000); d.setHours(12, 0, 0, 0);
+    data.listPublications.mockResolvedValue([pub("p", null, "scheduled", { scheduledAt: d.toISOString() })]);
+    renderAt("/por-aprobar");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    const ok = screen.getByRole("button", { name: "Aprobar y programar" }) as HTMLButtonElement;
+    expect(ok.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Se publica el/), { target: { value: toLocalInput(d) } });
+    expect(ok.disabled).toBe(true);
+    expect(screen.getByText(/Ya hay un vídeo de esta cuenta ese día/)).toBeTruthy();
+  });
+  it("un vídeo que se está enviando no se puede mover, y el privado se dice", async () => {
+    data.listAccounts.mockResolvedValue([{ ...acc("a", "Dios"), connected: true, publishPrivacy: "private" }]);
+    data.listContent.mockResolvedValue([item("1", "a", "approved"), item("2", "a", "approved")]);
+    data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { claimedAt: new Date().toISOString() }), pub("q", "2", "published", { publishedAt: "2026-12-20T18:00:00Z" })]);
+    renderAt("/programados");
+    fireEvent.click(await screen.findByRole("button", { name: /Enviándose ahora/ }));
+    expect(screen.queryByRole("button", { name: /Cambiar la hora|Quitar de la cola|Editar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(screen.getAllByRole("link", { name: "Publicados" })[0]);
+    expect(await screen.findByText("Publicado en privado")).toBeTruthy();
+  });
+  it("una publicación fallida enseña el motivo y se puede reprogramar", async () => {
+    data.listContent.mockResolvedValue([item("1", "a", "approved")]);
+    data.listPublications.mockResolvedValue([pub("p", "1", "failed", { error: "Cuota agotada" })]);
+    renderAt("/programados");
+    fireEvent.click(await screen.findByRole("button", { name: /Cuota agotada/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar la hora" }));
+    await waitFor(() => expect(data.reschedule).toHaveBeenCalled());
+  });
+});

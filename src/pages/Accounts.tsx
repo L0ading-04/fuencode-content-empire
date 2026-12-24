@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Plus, Users, X } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
@@ -22,7 +22,7 @@ export default function Accounts() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [niche, setNiche] = useState("all");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean((useLocation().state as { create?: boolean } | null)?.create));
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -34,7 +34,6 @@ export default function Accounts() {
   return (
     <>
       <PageHeader
-        n="02 · My Accounts"
         title="Tus cuentas"
         lead="Cada cuenta es independiente: su nicho, idioma, estrategia, agente, memoria y cuentas de resultados."
         actions={<Button variant="gold" onClick={() => setCreating(true)}><Plus size={16} /> Crear cuenta</Button>}

@@ -33,7 +33,7 @@ export default function Calendar() {
 
   return (
     <>
-      <PageHeader n="05 · Content Calendar" title="Calendario editorial" lead="Publicaciones programadas, pendientes y realizadas de todas las cuentas." />
+      <PageHeader title="Calendario editorial" lead="Publicaciones programadas, pendientes y realizadas de todas las cuentas." />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">

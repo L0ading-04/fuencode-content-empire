@@ -17,7 +17,7 @@ import type { Account, Agent, AuditEntry, Cost, MetricSnapshot, Publication, Rev
 const ACTION_LABEL: Record<string, string> = {
   "account.create": "Cuenta creada", "account.update": "Cuenta editada", "account.delete": "Cuenta eliminada",
   "content.create": "Idea creada", "content.review": "Enviada a revisión", "content.approved": "Pieza aprobada", "content.rejected": "Pieza rechazada", "content.archive": "Pieza archivada",
-  "publication.schedule": "Publicación programada", "publication.published": "Publicada", "publication.cancel": "Programación cancelada",
+  "publication.schedule": "Publicación programada", "publication.reschedule": "Hora cambiada", "publication.published": "Publicada", "publication.cancel": "Programación cancelada",
   "cost.create": "Gasto añadido", "cost.delete": "Gasto borrado", "revenue.create": "Ingreso añadido", "revenue.delete": "Ingreso borrado", "metric.create": "Cifras apuntadas",
 };
 const describe = (e: AuditEntry) => {
@@ -66,7 +66,7 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader n="01 · Overview" title="Central de operaciones" lead="El estado de todas tus cuentas, agentes y beneficios en un vistazo." />
+      <PageHeader title="Central de operaciones" lead="El estado de todas tus cuentas, agentes y beneficios en un vistazo." />
 
       {demo && <LivePanel />}
 

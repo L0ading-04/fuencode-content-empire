@@ -2,6 +2,7 @@ import type { PlatformId } from "./platforms";
 import type { AgentRole } from "./agents";
 
 // Modelo de dominio. Se materializa como tablas Supabase en la Fase 3.
+export type PublishPrivacy = "private" | "unlisted" | "public";
 export type AccountStatus = "draft" | "active" | "paused";
 
 export interface Account {
@@ -15,6 +16,8 @@ export interface Account {
   strategy: string;
   status: AccountStatus;
   connected: boolean;
+  /** Quién ve lo que publica el servidor. La decide el publicador, no el formulario. */
+  publishPrivacy?: PublishPrivacy;
   createdAt: string;
 }
 
@@ -48,6 +51,12 @@ export interface Publication {
   approvalId: string | null;
   /** Enlace pegado a mano tras subir el vídeo a la red. */
   externalUrl?: string | null;
+  /** Motivo legible si la red rechazó la publicación. */
+  error?: string | null;
+  /** El publicador la está enviando: mientras tanto no se puede mover ni retirar. */
+  claimedAt?: string | null;
+  /** Privacidad con la que salió; si falta, vale la de la cuenta. */
+  privacy?: PublishPrivacy | null;
 }
 
 /** Campos editables de una cuenta (formulario crear/configurar). */
@@ -111,10 +120,15 @@ export interface ContentItem {
   visualPrompts: string[];
   /** Vídeo montado, guardado en el bucket privado `videos`. */
   video: ContentVideo | null;
+  /** Copia servida por el panel de la VPS (/os/videos/): se sube al almacén al aprobar. */
+  panel?: PanelVideo | null;
+  /** Texto que acompaña al vídeo en la red. */
+  description?: string;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface PanelVideo { file: string; poster: string | null }
 export interface ContentVideo { path: string; name: string; size: number }
 
 /** Clave con la que n8n entra en la app. El valor solo se ve al crearla. */

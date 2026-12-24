@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 · 2026-12-24 · Carpetas por cuenta, al estilo del Finder
+- Inicio nuevo: una carpeta 3D por cuenta con sus vídeos asomando y un número rojo con lo que hay por aprobar. Overview pasa a `/resumen`.
+- Dentro de cada carpeta: Por aprobar, Programados, Publicados y En preparación. Las mismas vistas existen para todas las cuentas a la vez.
+- Vista rápida: ver el vídeo, ajustar título y descripción, elegir hora y «Aprobar y programar» o «Pedir cambios» en la misma pantalla; después pasa al siguiente.
+- Avisos de publicación fallida, hora pasada (más de 2 h) y vídeo aprobado sin hora.
+- Menú en español en tres grupos (Biblioteca, Cuentas, Herramientas) y barra de cuatro vistas en el móvil. Tipografía del sistema de Apple, con Inter como alternativa.
+- Vídeos servidos por el panel (`assets.panel`): al aprobar se copian al almacén privado.
+- Publicador: un vídeo de YouTube al día por cuenta (límite de Buffer gratis, hora de Madrid), aviso de «Publicado en privado» y bloqueo de cambios mientras se envía (`claimed_at`).
+- Pruebas: 82 en Vitest.
+
 ## 0.14.0 · 2026-12-23 · Cristal estilo Apple, 3D y app dentro del panel
 - Superficies de cristal más translúcidas con canto de luz, y tres luces de fondo a distinta profundidad que siguen al puntero.
 - Relieve 3D: la cabecera de la cuenta y las miniaturas giran hacia el puntero; en el móvil se levantan al desplazarse. Se apaga con "reducir movimiento".

@@ -50,7 +50,7 @@ export default function Analytics() {
 
   return (
     <>
-      <PageHeader n="06 · Analytics" title="Rendimiento" lead="Cifras reales de tus cuentas. Hasta conectar las redes (Fase 6), las apuntas tú copiándolas de cada app; se marcan como manuales." />
+      <PageHeader title="Rendimiento" lead="Cifras reales de tus cuentas. Hasta conectar las redes (Fase 6), las apuntas tú copiándolas de cada app; se marcan como manuales." />
       {error && <p role="alert" className="mb-4 text-bad">{error}</p>}
 
       <Panel className="mb-6">

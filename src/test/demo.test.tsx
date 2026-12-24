@@ -35,7 +35,7 @@ describe("modo demo", () => {
   });
 
   it("se activa desde el menú, muestra el aviso y se puede salir", async () => {
-    renderAt("/");
+    renderAt("/resumen");
     const nav = screen.getAllByRole("navigation", { name: "Principal" })[0];
     fireEvent.click(within(nav).getByRole("button", { name: /Modo demo/ }));
     expect(await screen.findByText(/MODO DEMO/)).toBeTruthy();

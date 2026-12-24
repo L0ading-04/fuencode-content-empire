@@ -21,7 +21,7 @@ Central de operaciones para gestionar cuentas de **Instagram, TikTok y YouTube**
 - `src/lib/` dominio y configuración: `platforms.ts`, `agents.ts`, `models.ts`, `types.ts`, `data.ts` (ÚNICA capa de datos), `supabase.ts`.
 - `src/components/ui/` piezas reutilizables (PageHeader, Panel, Stat, EmptyState, Button, Segmented, Badge, PlatformMark).
 - `src/components/layout/` Shell y Sidebar.
-- `src/pages/` una página por sección (01–08) + `AccountDetail`.
+- `src/pages/` biblioteca (`Library`, `Folder`, `Collection`) y una página por herramienta.
 
 ## Reglas de desarrollo
 - **Nada de datos inventados.** Sin datos: `Stat` con `value={null}` (muestra "—") o `EmptyState`. Nunca mocks presentados como reales.
@@ -34,7 +34,7 @@ Central de operaciones para gestionar cuentas de **Instagram, TikTok y YouTube**
 - Acciones con coste o efecto externo (crear proyectos Supabase, workflows n8n, conectar cuentas, publicar): pedir permiso a Thomas.
 
 ## Diseño
-Dark premium: `coal`/`graphite` para superficies, `gold` y `paper` para jerarquía, `teal` SOLO para estados activos. Fraunces (títulos), Instrument Sans (texto), JetBrains Mono (etiquetas). Sin gradientes morados, sin texto < 12 px, sin tarjetas decorativas.
+Dark premium: `coal`/`graphite` para superficies, `gold` y `paper` para jerarquía, `teal` SOLO para estados activos. Tipografía del sistema de Apple (`-apple-system`, SF Pro) con Inter como alternativa; inicio con carpetas por cuenta al estilo del Finder (pedido por Thomas, 24-dic). Rojo de aviso solo para lo que espera su aprobación. Sin gradientes morados, sin texto < 12 px, sin tarjetas decorativas.
 
 ## Subagentes (`.claude/agents/`)
 | Agente | Cuándo |

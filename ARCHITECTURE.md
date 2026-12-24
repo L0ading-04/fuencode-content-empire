@@ -85,3 +85,10 @@ métricas, avisos            voz, montaje, subtítulos
 - `published` solo se escribe cuando YouTube responde que el vídeo enlazado es público. Exige aprobación, como el resto.
 - Flujos en n8n: "Fuencode · Guion diario por canal" (`jcM5n8o9GbvgQfG0`, 8:00) y "Fuencode · Métricas de YouTube" (`ZRYyelIzMpDLkem8`, 21:00). Credenciales: Header Auth `x-automation-key` y Query Auth `key` (YouTube Data API).
 - TikTok e Instagram no dan cifras sin su app de desarrollador y OAuth (Fase 6): hasta entonces, a mano en Rendimiento.
+
+## Carpetas y publicación automática (0.15.0)
+- `lib/library.ts` decide en qué carpeta va cada pieza; las páginas solo pintan. Una pieza sale una sola vez.
+- `content_items.assets`: `video` (almacén privado), `description` (≤ 5.000, sin `<` ni `>`) y `panel` (`{file, poster}`, copia servida en `/os/videos/` del panel). `approveVideo` copia `panel` al almacén antes de aprobar, para que el servidor siempre lea de `video.path`.
+- Contrato del publicador (se construye aparte): coge `publications` con `status='scheduled'`, aprobación positiva, pieza `approved`, cuenta `connected` y `scheduled_at` entre hace 2 h y ahora. Escribe `published` + `published_at` + `external_id` + `external_url` tras confirmarlo la red, o `failed` + `error` legible en español.
+- La app respeta la reserva del publicador (`claimed_at`): no mueve ni borra lo que se está enviando. Lee la visibilidad de `publications.privacy` y, si falta, de `accounts.publish_privacy`.
+- El margen de 2 h evita que salgan de golpe vídeos atrasados al conectar una cuenta; la app los marca «Hora pasada».

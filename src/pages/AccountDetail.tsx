@@ -60,7 +60,7 @@ export default function AccountDetail() {
     return (
       <Panel>
         <EmptyState icon={SearchX} title="Cuenta no encontrada" body="No existe ninguna cuenta con este identificador."
-          action={<Link to="/accounts" className="text-sm text-gold hover:text-gold-2">Volver a My Accounts</Link>} />
+          action={<Link to="/accounts" className="text-sm text-gold hover:text-gold-2">Volver a Cuentas</Link>} />
       </Panel>
     );
   }

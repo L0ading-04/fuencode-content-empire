@@ -45,7 +45,7 @@ export default function Agents() {
 
   return (
     <>
-      <PageHeader n="03 · AI Agents" title="Equipo de agentes" lead="Quién trabaja, en qué cuenta, desde cuándo y si necesita tu intervención. Solo se muestra actividad real registrada." />
+      <PageHeader title="Equipo de agentes" lead="Quién trabaja, en qué cuenta, desde cuándo y si necesita tu intervención. Solo se muestra actividad real registrada." />
 
       {error && <p role="alert" className="mb-4 text-sm text-bad">No se pudieron cargar los agentes: {error}</p>}
 
