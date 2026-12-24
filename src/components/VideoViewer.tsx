@@ -8,7 +8,7 @@ import { VideoThumb } from "./VideoThumb";
 import { posterOf } from "./Folder3D";
 import { field } from "./AccountForm";
 import { approveVideo, cancelPublication, decideContent, latestApproval, reschedule, schedulePublication, sendToReview, videoUrl } from "../lib/data";
-import { fmtWhen, nextSlot, panelUrl, toLocalInput, type Entry } from "../lib/library";
+import { DAY_TAKEN, VISIBILITY, dayTaken, fmtWhen, nextSlot, panelUrl, toLocalInput, visibility, type Entry } from "../lib/library";
 import { useLibrary } from "../lib/useLibrary";
 import { platformById } from "../lib/platforms";
 import type { Account } from "../lib/types";
@@ -29,6 +29,8 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasVideo = Boolean(item?.video || item?.panel);
+  const taken = Boolean(when) && dayTaken(pubs, account, new Date(when), pub?.status === "scheduled" ? pub.id : undefined);
+  const seen = visibility(pub, account);
   const network = platformById(account.platform).name;
 
   useEffect(() => {
@@ -61,9 +63,12 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
   const arrow = "grid size-10 place-items-center rounded-full border border-white/15 bg-white/10 text-paper disabled:opacity-30";
   const whenField = (
     <label className="block"><span className="mb-1.5 block text-fog-2">Se publica el</span>
-      <input type="datetime-local" className={field} value={when} onChange={(e) => setWhen(e.target.value)} /></label>
+      <input type="datetime-local" className={field} value={when} onChange={(e) => setWhen(e.target.value)} />
+      {taken && <span role="status" className="mt-1.5 block text-[13px] text-warn">{DAY_TAKEN}</span>}</label>
   );
-  const connection = !account.connected && (
+  const connection = account.connected ? seen !== "public" && (
+    <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[13px] text-fog-2">{seen === "private" ? `Se publicará en privado: solo se ve entrando en ${network} con tu cuenta.` : "Se publicará oculto: solo lo ve quien tenga el enlace."}</p>
+  ) : (
     <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[13px] text-fog-2">{account.name} aún no está conectada a {network}. Si no lo está a esa hora, el vídeo no saldrá y podrás elegir otra.</p>
   );
 
@@ -107,7 +112,7 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
                   <textarea className={`${field} min-h-24`} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} /></label>
                 {whenField}{connection}
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="gold" disabled={busy || !when || !title.trim()} onClick={() => run(() => approveVideo(item, account, { title, description, when: new Date(when) }))}><Check size={17} />{busy ? "Guardando…" : "Aprobar y programar"}</Button>
+                  <Button variant="gold" disabled={busy || !when || taken || !title.trim()} onClick={() => run(() => approveVideo(item, account, { title, description, when: new Date(when) }))}><Check size={17} />{busy ? "Guardando…" : "Aprobar y programar"}</Button>
                   <Button disabled={busy} onClick={() => setAsking(true)}>Pedir cambios</Button>
                 </div>
               </>
@@ -121,12 +126,13 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
               </>
             ))}
 
-            {state === "scheduled" && (
+            {state === "scheduled" && entry.sending && <p className="text-[15px] text-paper">Se está enviando a {network} ahora. Suele tardar unos minutos.</p>}
+            {state === "scheduled" && !entry.sending && (
               <>
                 {pub?.scheduledAt && !entry.problem && <p className="text-[15px] text-paper">{account.connected ? "Se publica" : "Programado para"} {fmtWhen(pub.scheduledAt)}</p>}
                 {item && whenField}{connection}
                 <div className="flex flex-wrap gap-2">
-                  {item && <Button variant="gold" disabled={busy || !when} onClick={() => run(() => (pub ? reschedule(pub, item, account, new Date(when)) : schedulePublication(item, account, new Date(when))))}>{pub ? "Cambiar la hora" : "Programar"}</Button>}
+                  {item && <Button variant="gold" disabled={busy || !when || taken} onClick={() => run(() => (pub ? reschedule(pub, item, account, new Date(when)) : schedulePublication(item, account, new Date(when))))}>{pub ? "Cambiar la hora" : "Programar"}</Button>}
                   {pub && <Button disabled={busy} onClick={() => run(() => cancelPublication(pub))}><Trash2 size={16} />Quitar de la cola</Button>}
                 </div>
               </>
@@ -134,7 +140,8 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
 
             {state === "published" && pub && (
               <>
-                <p className="text-[15px] text-paper">{pub.publishedAt ? `Publicado ${fmtWhen(pub.publishedAt)}` : "Enlazado a mano, sin confirmar por la red"}</p>
+                <p className="text-[15px] text-paper">{pub.publishedAt ? `${VISIBILITY[seen]} ${fmtWhen(pub.publishedAt)}` : "Enlazado a mano, sin confirmar por la red"}</p>
+                {pub.publishedAt && seen === "private" && <p className="text-warn">Aún no lo ve el público. Solo se ve entrando en {network} con tu cuenta.</p>}
                 {pub.externalUrl && <a className="inline-flex items-center gap-1.5 text-gold hover:underline" href={pub.externalUrl} target="_blank" rel="noreferrer">Ver en {network}<ExternalLink size={15} /></a>}
                 <p><Link className="text-gold hover:underline" to={`/accounts/${account.id}`}>Ver resultados de la cuenta</Link></p>
               </>
@@ -143,7 +150,7 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
             {state === "draft" && item && item.status !== "approved" && (hasVideo || item.script.trim()) && (
               <Button variant="gold" disabled={busy} onClick={() => run(() => sendToReview(item))}><Send size={16} />Pasar a «Por aprobar»</Button>
             )}
-            {item && state !== "published" && <Button variant="ghost" disabled={busy} onClick={onEdit}><Pencil size={15} />Editar guion y vídeo</Button>}
+            {item && state !== "published" && !entry.sending && <Button variant="ghost" disabled={busy} onClick={onEdit}><Pencil size={15} />Editar guion y vídeo</Button>}
             {error && <p role="alert" className="text-bad">{error}</p>}
           </div>
         </div>

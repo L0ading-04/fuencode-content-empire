@@ -1,6 +1,6 @@
 import { supabase, supabaseConfigured } from "./supabase";
 import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, AutomationKey, ContentItem, ContentPatch, ContentStatus, ContentVideo, PanelVideo, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
-import { panelUrl } from "./library";
+import { DAY_TAKEN, dayTaken, panelUrl } from "./library";
 import { AGENT_DEFAULT_MODEL } from "./models";
 import { platformById, isPlatformUrl } from "./platforms";
 import { DEMO_READONLY, demoData, demoVideoDetail, isDemo } from "./demo";
@@ -23,6 +23,7 @@ export function rowToAccount(r: Row): Account {
     strategy: (r.strategy as string) ?? "",
     status: r.status as Account["status"],
     connected: Boolean(r.connected),
+    publishPrivacy: (r.publish_privacy as Account["publishPrivacy"]) ?? "private",
     createdAt: r.created_at as string,
   };
 }
@@ -116,6 +117,7 @@ export async function listPublications(): Promise<Publication[]> {
     id: r.id, accountId: r.account_id, platform: r.platform, title: r.title, status: r.status,
     scheduledAt: r.scheduled_at, publishedAt: r.published_at,
     contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null, externalUrl: r.external_url ?? null, error: r.error ?? null,
+    claimedAt: r.claimed_at ?? null, privacy: r.privacy ?? null,
   }));
 }
 
@@ -365,6 +367,7 @@ export async function approveVideo(item: ContentItem, account: Account, v: { tit
   if (!title) throw new Error("El título no puede quedar vacío");
   if (Number.isNaN(v.when.getTime()) || v.when.getTime() < Date.now()) throw new Error("Elige una fecha y hora futuras");
   db(); // en modo demo se detiene aquí
+  await assertFreeDay(account, v.when);
   const video = await storePanelVideo(item);
   if (!video) throw new Error("Esta pieza todavía no tiene vídeo");
   const { data, error } = await db().from("content_items").update({ title, assets: { video, description, ...(item.panel ? { panel: item.panel } : {}) } }).eq("id", item.id).select().single();
@@ -383,9 +386,10 @@ export async function reschedule(pub: Publication, item: ContentItem, account: A
     await cancelPublication(pub);
     return;
   }
-  const { data, error } = await db().from("publications").update({ scheduled_at: when.toISOString() }).eq("id", pub.id).eq("status", "scheduled").select();
+  await assertFreeDay(account, when, pub.id);
+  const { data, error } = await db().from("publications").update({ scheduled_at: when.toISOString() }).eq("id", pub.id).eq("status", "scheduled").is("claimed_at", null).select();
   fail(error);
-  if (!data?.length) throw new Error("Esta publicación ya no se puede mover");
+  if (!data?.length) throw new Error(SENDING);
   await audit("publication.reschedule", pub.id, pub.accountId, { title: pub.title, scheduled_at: when.toISOString() });
 }
 
@@ -403,6 +407,12 @@ export async function archiveContent(item: ContentItem): Promise<void> {
   await audit("content.archive", item.id, item.accountId, { title: item.title });
 }
 
+/** Se comprueba con datos recién leídos: otra pestaña puede haber ocupado el día. */
+async function assertFreeDay(account: Account, when: Date, exceptId?: string) {
+  if (dayTaken(await listPublications(), account, when, exceptId)) throw new Error(DAY_TAKEN);
+}
+const SENDING = "Este vídeo ya se está enviando a la red: espera a que termine";
+
 /**
  * Programa una pieza aprobada. Queda en el calendario como "programada"; la
  * publicación real la hará el servidor cuando la cuenta esté conectada (Fase 6).
@@ -410,6 +420,7 @@ export async function archiveContent(item: ContentItem): Promise<void> {
 export async function schedulePublication(item: ContentItem, account: Account, when: Date): Promise<Publication> {
   if (item.status !== "approved") throw new Error("Solo se pueden programar piezas aprobadas");
   if (Number.isNaN(when.getTime()) || when.getTime() < Date.now()) throw new Error("Elige una fecha y hora futuras");
+  await assertFreeDay(account, when);
   const approval = await latestApproval(item.id);
   if (!approval || approval.decision !== "approved") throw new Error("Esta pieza no tiene una aprobación válida");
   const { data, error } = await db().from("publications").insert({
@@ -455,8 +466,10 @@ export async function linkPublication(item: ContentItem, account: Account, sched
 
 export async function cancelPublication(pub: Publication): Promise<void> {
   if (pub.status === "published") throw new Error("Una publicación ya publicada no se puede cancelar desde aquí");
-  const { error } = await db().from("publications").delete().eq("id", pub.id);
+  // La reserva del publicador se comprueba en la misma orden: puede llegar entre que se pinta y se pulsa.
+  const { data, error } = await db().from("publications").delete().eq("id", pub.id).or("claimed_at.is.null,status.neq.scheduled").select("id");
   fail(error);
+  if (!data?.length) throw new Error(SENDING);
   await audit("publication.cancel", pub.id, pub.accountId, { title: pub.title });
 }
 

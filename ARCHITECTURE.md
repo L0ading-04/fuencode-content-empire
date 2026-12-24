@@ -90,4 +90,5 @@ métricas, avisos            voz, montaje, subtítulos
 - `lib/library.ts` decide en qué carpeta va cada pieza; las páginas solo pintan. Una pieza sale una sola vez.
 - `content_items.assets`: `video` (almacén privado), `description` (≤ 5.000, sin `<` ni `>`) y `panel` (`{file, poster}`, copia servida en `/os/videos/` del panel). `approveVideo` copia `panel` al almacén antes de aprobar, para que el servidor siempre lea de `video.path`.
 - Contrato del publicador (se construye aparte): coge `publications` con `status='scheduled'`, aprobación positiva, pieza `approved`, cuenta `connected` y `scheduled_at` entre hace 2 h y ahora. Escribe `published` + `published_at` + `external_id` + `external_url` tras confirmarlo la red, o `failed` + `error` legible en español.
+- La app respeta la reserva del publicador (`claimed_at`): no mueve ni borra lo que se está enviando. Lee la visibilidad de `publications.privacy` y, si falta, de `accounts.publish_privacy`.
 - El margen de 2 h evita que salgan de golpe vídeos atrasados al conectar una cuenta; la app los marca «Hora pasada».

@@ -12,7 +12,7 @@ const data = vi.hoisted(() => ({
 }));
 vi.mock("../lib/data", () => data);
 import App from "../App";
-import { buildEntries, inFolder, nextSlot, panelUrl, sortFolders } from "../lib/library";
+import { buildEntries, dayTaken, inFolder, nextSlot, panelUrl, sortFolders, toLocalInput } from "../lib/library";
 
 const acc = (id: string, name: string, createdAt = "2026-12-01T00:00:00Z"): Account => ({ id, name, handle: "", platform: "youtube", niche: "", language: "es", audience: "", strategy: "", status: "draft", connected: false, createdAt });
 const item = (id: string, accountId: string, status: ContentItem["status"], extra: Partial<ContentItem> = {}): ContentItem => ({ id, accountId, title: `Vídeo ${id}`, stage: 11, status, idea: "", script: "", visualPrompts: [], video: { path: "u/v.mp4", name: "v.mp4", size: 1 }, panel: null, description: "", createdAt: "2026-12-10T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", ...extra });
@@ -43,6 +43,18 @@ describe("carpetas", () => {
     expect(nextSlot([], "a", now)).toEqual(new Date(2026, 11, 25, 18));
     expect(nextSlot([pub("p", null, "scheduled", { scheduledAt: taken })], "a", now)).toEqual(new Date(2026, 11, 26, 18));
     expect(nextSlot([], "a", new Date(2026, 11, 24, 9))).toEqual(new Date(2026, 11, 24, 18));
+  });
+  it("no deja dos vídeos de YouTube el mismo día de Madrid", () => {
+    const yt = acc("a", "A"), at = (s: string) => new Date(s), p = [pub("p", null, "scheduled", { scheduledAt: "2026-12-24T22:30:00Z" })];
+    expect(dayTaken(p, yt, at("2026-12-24T09:00:00Z"))).toBe(true);
+    expect(dayTaken(p, yt, at("2026-12-24T23:30:00Z"))).toBe(false);
+    expect(dayTaken(p, yt, at("2026-12-24T09:00:00Z"), "p")).toBe(false);
+    expect(dayTaken([{ ...p[0], status: "failed" }], yt, at("2026-12-24T09:00:00Z"))).toBe(false);
+    expect(dayTaken(p, { ...yt, id: "b" }, at("2026-12-24T09:00:00Z"))).toBe(false);
+  });
+  it("lo que se está enviando no se marca como pasado ni desaparece", () => {
+    const e = buildEntries([item("1", "a", "in_progress")], [pub("p", "1", "scheduled", { scheduledAt: "2026-12-24T09:00:00Z", claimedAt: "2026-12-24T09:01:00Z" })], NOW);
+    expect(e[0]).toMatchObject({ state: "scheduled", sending: true, problem: null });
   });
   it("solo usa la copia del panel dentro del panel", () => {
     expect(panelUrl("dios.mp4")).toBeNull();
@@ -92,6 +104,28 @@ describe("aprobar desde la carpeta", () => {
     fireEvent.change(screen.getByLabelText("¿Qué hay que cambiar?"), { target: { value: "Otra voz" } });
     fireEvent.click(screen.getByRole("button", { name: "Pedir cambios" }));
     await waitFor(() => expect(data.decideContent).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "rejected", "Otra voz"));
+  });
+  it("avisa y bloquea si el día ya está ocupado", async () => {
+    const d = new Date(Date.now() + 5 * 86_400_000); d.setHours(12, 0, 0, 0);
+    data.listPublications.mockResolvedValue([pub("p", null, "scheduled", { scheduledAt: d.toISOString() })]);
+    renderAt("/por-aprobar");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    const ok = screen.getByRole("button", { name: "Aprobar y programar" }) as HTMLButtonElement;
+    expect(ok.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Se publica el/), { target: { value: toLocalInput(d) } });
+    expect(ok.disabled).toBe(true);
+    expect(screen.getByText(/Ya hay un vídeo de esta cuenta ese día/)).toBeTruthy();
+  });
+  it("un vídeo que se está enviando no se puede mover, y el privado se dice", async () => {
+    data.listAccounts.mockResolvedValue([{ ...acc("a", "Dios"), connected: true, publishPrivacy: "private" }]);
+    data.listContent.mockResolvedValue([item("1", "a", "approved"), item("2", "a", "approved")]);
+    data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { claimedAt: new Date().toISOString() }), pub("q", "2", "published", { publishedAt: "2026-12-20T18:00:00Z" })]);
+    renderAt("/programados");
+    fireEvent.click(await screen.findByRole("button", { name: /Enviándose ahora/ }));
+    expect(screen.queryByRole("button", { name: /Cambiar la hora|Quitar de la cola|Editar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(screen.getAllByRole("link", { name: "Publicados" })[0]);
+    expect(await screen.findByText("Publicado en privado")).toBeTruthy();
   });
   it("una publicación fallida enseña el motivo y se puede reprogramar", async () => {
     data.listContent.mockResolvedValue([item("1", "a", "approved")]);

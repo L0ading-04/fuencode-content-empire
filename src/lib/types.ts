@@ -2,6 +2,7 @@ import type { PlatformId } from "./platforms";
 import type { AgentRole } from "./agents";
 
 // Modelo de dominio. Se materializa como tablas Supabase en la Fase 3.
+export type PublishPrivacy = "private" | "unlisted" | "public";
 export type AccountStatus = "draft" | "active" | "paused";
 
 export interface Account {
@@ -15,6 +16,8 @@ export interface Account {
   strategy: string;
   status: AccountStatus;
   connected: boolean;
+  /** Quién ve lo que publica el servidor. La decide el publicador, no el formulario. */
+  publishPrivacy?: PublishPrivacy;
   createdAt: string;
 }
 
@@ -50,6 +53,10 @@ export interface Publication {
   externalUrl?: string | null;
   /** Motivo legible si la red rechazó la publicación. */
   error?: string | null;
+  /** El publicador la está enviando: mientras tanto no se puede mover ni retirar. */
+  claimedAt?: string | null;
+  /** Privacidad con la que salió; si falta, vale la de la cuenta. */
+  privacy?: PublishPrivacy | null;
 }
 
 /** Campos editables de una cuenta (formulario crear/configurar). */

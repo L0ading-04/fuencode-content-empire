@@ -7,7 +7,8 @@
 - Avisos de publicación fallida, hora pasada (más de 2 h) y vídeo aprobado sin hora.
 - Menú en español en tres grupos (Biblioteca, Cuentas, Herramientas) y barra de cuatro vistas en el móvil. Tipografía del sistema de Apple, con Inter como alternativa.
 - Vídeos servidos por el panel (`assets.panel`): al aprobar se copian al almacén privado.
-- Pruebas: 78 en Vitest.
+- Publicador: un vídeo de YouTube al día por cuenta (límite de Buffer gratis, hora de Madrid), aviso de «Publicado en privado» y bloqueo de cambios mientras se envía (`claimed_at`).
+- Pruebas: 82 en Vitest.
 
 ## 0.14.0 · 2026-12-23 · Cristal estilo Apple, 3D y app dentro del panel
 - Superficies de cristal más translúcidas con canto de luz, y tres luces de fondo a distinta profundidad que siguen al puntero.

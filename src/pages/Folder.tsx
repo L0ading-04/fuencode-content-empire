@@ -45,7 +45,7 @@ export default function Folder() {
       <header className="mt-1 mb-6 flex flex-wrap items-end justify-between gap-4 animate-rise">
         <div className="min-w-0">
           <h1 className="font-display text-[30px] leading-tight sm:text-[34px]">{account.name}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-fog-2"><PlatformMark id={account.platform} withName /><Badge tone={account.connected ? "teal" : "warn"} dot>{account.connected ? "Conectada" : "Sin conectar"}</Badge></p>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-fog-2"><PlatformMark id={account.platform} withName /><Badge tone={account.connected ? "teal" : "warn"} dot>{account.connected ? "Conectada" : "Sin conectar"}</Badge>{account.connected && account.publishPrivacy && account.publishPrivacy !== "public" && <Badge tone="warn">{account.publishPrivacy === "private" ? "Publica en privado" : "Publica oculto"}</Badge>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`/accounts/${id}`} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-sm hover:bg-white/10"><LineChart size={16} />Resultados</Link>
