@@ -29,6 +29,7 @@
 - Prueba real del chat con el navegador integrado del PC de Thomas.
 - Fase 5b: voz en off, montaje FFmpeg y subtítulos (worker).
 - Fase 6: conectar Instagram, TikTok y YouTube y publicar lo programado.
+  - Hecho (24-dic): función `publisher` + reloj cada 5 min que publica en YouTube vía Buffer lo aprobado. Falta el secreto `BUFFER_API_KEY` (Thomas) y la prueba real. Cada cuenta nace en `publish_privacy = private`.
 
 ## Errores conocidos
 - El entorno de Claude no llega a supabase.co: las pruebas reales se hacen en el navegador del PC de Thomas.
