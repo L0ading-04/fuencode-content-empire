@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Panel } from "../components/ui/Panel";
@@ -8,22 +8,36 @@ import { PlatformMark } from "../components/ui/PlatformMark";
 import { PLATFORMS, type PlatformId } from "../lib/platforms";
 import { addDays, monthGrid, sameDay, weekDays, WEEKDAYS_ES } from "../lib/calendar";
 import { fmtMonth, fmtRange } from "../lib/format";
-import { listPublications } from "../lib/data";
-import type { Publication, PublicationStatus } from "../lib/types";
+import { VideoViewer } from "../components/VideoViewer";
+import { ContentEditor } from "../components/ContentEditor";
+import { useLibrary } from "../lib/useLibrary";
+import type { PublicationStatus } from "../lib/types";
 
 const STATUS: { s: PublicationStatus; label: string; cls: string }[] = [
   { s: "pending_approval", label: "Pendiente de aprobación", cls: "bg-paper" },
-  { s: "scheduled", label: "Programada (aún no se publica sola: Fase 6)", cls: "bg-gold" },
+  { s: "scheduled", label: "Programada", cls: "bg-gold" },
   { s: "published", label: "Publicada (confirmada por API)", cls: "bg-teal" },
   { s: "draft", label: "Borrador", cls: "bg-fog" },
 ];
 
 export default function Calendar() {
-  const [view, setView] = useState<"week" | "month">("week");
+  const [view, setView] = useState<"week" | "month">("month");
   const [anchor, setAnchor] = useState(() => new Date());
   const [platforms, setPlatforms] = useState<Set<PlatformId>>(new Set(PLATFORMS.map((p) => p.id)));
-  const [pubs, setPubs] = useState<Publication[]>([]);
-  useEffect(() => { listPublications().then(setPubs); }, []);
+  const { accounts, entries, pubs, loading, reload } = useLibrary();
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const open = entries.find((e) => e.key === openKey);
+  const account = accounts.find((a) => a.id === open?.accountId);
+  const editing = entries.find((e) => e.item?.id === editId)?.item;
+  // Se abre en el mes de lo próximo que sale, no en uno vacío. Solo la primera vez.
+  const placed = useRef(false);
+  useEffect(() => {
+    if (loading || placed.current) return;
+    placed.current = true;
+    const next = pubs.map((p) => p.scheduledAt).filter((d): d is string => Boolean(d) && Date.parse(d!) >= Date.now()).sort()[0];
+    if (next) setAnchor(new Date(next));
+  }, [loading, pubs]);
 
   const today = new Date();
   const days = view === "week" ? weekDays(anchor) : monthGrid(anchor);
@@ -33,7 +47,7 @@ export default function Calendar() {
 
   return (
     <>
-      <PageHeader title="Calendario editorial" lead="Publicaciones programadas, pendientes y realizadas de todas las cuentas." />
+      <PageHeader title="Calendario editorial" lead="Lo que has aprobado, colocado en su día. Pulsa un vídeo para verlo o cambiarle la fecha." />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -64,7 +78,11 @@ export default function Calendar() {
             return (
               <div key={d.toISOString()} data-testid="cal-day" className={`border-r border-b border-line p-2 last:border-r-0 ${view === "week" ? "min-h-56" : "min-h-24"} ${outside ? "bg-coal-2/60" : ""}`}>
                 <p className={`num inline-grid size-7 place-items-center rounded-full text-sm ${isToday ? "bg-teal font-semibold text-coal" : outside ? "text-fog/50" : "text-fog-2"}`}>{d.getDate()}</p>
-                {items.map((p) => <p key={p.id} title={STATUS.find((x) => x.s === p.status)?.label} className="mt-1 flex items-center gap-1.5 truncate rounded bg-white/[0.07] px-1.5 py-1 text-xs"><span className={`size-2 shrink-0 rounded-full ${STATUS.find((x) => x.s === p.status)?.cls ?? "bg-fog"}`} /><span className="truncate">{p.title}</span></p>)}
+                {items.map((p) => (
+                  <button key={p.id} type="button" onClick={() => setOpenKey(p.id)} aria-label={`${p.title}, ${STATUS.find((x) => x.s === p.status)?.label ?? p.status}`} className="mt-1 flex w-full items-center gap-1.5 rounded bg-white/[0.07] px-1.5 py-1 text-left text-xs hover:bg-white/[0.14]">
+                    <span className={`size-2 shrink-0 rounded-full ${STATUS.find((x) => x.s === p.status)?.cls ?? "bg-fog"}`} aria-hidden /><span className="truncate">{p.title}</span>
+                  </button>
+                ))}
               </div>
             );
           })}
@@ -75,6 +93,14 @@ export default function Calendar() {
         {STATUS.map((s) => <span key={s.s} className="inline-flex items-center gap-2"><span className={`size-2 rounded-full ${s.cls}`} />{s.label}</span>)}
         <span className="ml-auto">{pubs.length === 0 ? "Sin publicaciones todavía" : `${pubs.length} publicaciones`}</span>
       </div>
+      {open && account && !editing && (
+        <VideoViewer key={open.key} entry={open} account={account} position="" onClose={() => setOpenKey(null)} onDone={() => setOpenKey(null)} onEdit={() => setEditId(open.item!.id)} />
+      )}
+      {editing && (
+        <ContentEditor item={editing} account={accounts.find((a) => a.id === editing.accountId)} publications={pubs}
+          onClose={() => { setEditId(null); setOpenKey(null); }} onChange={() => void reload()} onPublications={() => void reload()}
+          onArchived={() => { setEditId(null); setOpenKey(null); void reload(); }} />
+      )}
     </>
   );
 }
