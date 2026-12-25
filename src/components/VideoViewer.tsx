@@ -22,7 +22,7 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
   const [src, setSrc] = useState<string | null>(null);
   const [title, setTitle] = useState(entry.title);
   const [description, setDescription] = useState(item?.description ?? "");
-  const [when, setWhen] = useState(() => toLocalInput(pub?.scheduledAt && !entry.problem ? new Date(pub.scheduledAt) : nextSlot(pubs, account.id)));
+  const [when, setWhen] = useState(() => toLocalInput(pub?.scheduledAt && !entry.problem ? new Date(pub.scheduledAt) : nextSlot(pubs)));
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [lastNote, setLastNote] = useState("");
@@ -97,10 +97,10 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
 
             {state === "review" && item && (asking ? (
               <>
-                <label className="block"><span className="mb-1.5 block text-fog-2">¿Qué hay que cambiar?</span>
-                  <textarea autoFocus className={`${field} min-h-28`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Por ejemplo: otra voz, más grave" /></label>
+                <label className="block"><span className="mb-1.5 block text-fog-2">¿Por qué lo rechazas? (opcional)</span>
+                  <textarea autoFocus className={`${field} min-h-28`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Por ejemplo: la voz no me gusta" /></label>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="gold" disabled={busy || !note.trim()} onClick={() => run(() => decideContent(item, "rejected", note))}>Pedir cambios</Button>
+                  <Button variant="gold" disabled={busy} onClick={() => run(() => decideContent(item, "rejected", note))}>Rechazar</Button>
                   <Button variant="ghost" disabled={busy} onClick={() => setAsking(false)}>Volver</Button>
                 </div>
               </>
@@ -113,7 +113,7 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
                 {whenField}{connection}
                 <div className="flex flex-wrap gap-2">
                   <Button variant="gold" disabled={busy || !when || taken || !title.trim()} onClick={() => run(() => approveVideo(item, account, { title, description, when: new Date(when) }))}><Check size={17} />{busy ? "Guardando…" : "Aprobar y programar"}</Button>
-                  <Button disabled={busy} onClick={() => setAsking(true)}>Pedir cambios</Button>
+                  <Button disabled={busy} onClick={() => setAsking(true)}><X size={16} />Rechazar</Button>
                 </div>
               </>
             ) : (
@@ -121,7 +121,7 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
                 {item.script && <p className="tile max-h-72 overflow-y-auto p-4 text-[15px] whitespace-pre-line text-fog-2">{item.script}</p>}
                 <div className="flex flex-wrap gap-2">
                   <Button variant="gold" disabled={busy} onClick={() => run(() => decideContent(item, "approved", ""))}><Check size={17} />Aprobar guion</Button>
-                  <Button disabled={busy} onClick={() => setAsking(true)}>Pedir cambios</Button>
+                  <Button disabled={busy} onClick={() => setAsking(true)}><X size={16} />Rechazar</Button>
                 </div>
               </>
             ))}

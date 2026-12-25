@@ -23,7 +23,7 @@ const states = (i: ContentItem[], p: Publication[]) => buildEntries(i, p, NOW).m
 describe("carpetas", () => {
   it("coloca cada pieza una sola vez y en su estado", () => {
     expect(states([item("1", "a", "in_review"), item("2", "a", "rejected"), item("3", "a", "approved"), item("4", "a", "approved"), item("5", "a", "approved", { video: null })], [pub("p3", "3", "scheduled")])).toEqual([
-      ["Pub p3", "scheduled", null], ["Vídeo 1", "review", null], ["Vídeo 2", "draft", "Pediste cambios"], ["Vídeo 4", "scheduled", "Sin hora: elige cuándo sale"], ["Vídeo 5", "draft", "Guion aprobado, falta el vídeo"],
+      ["Pub p3", "scheduled", null], ["Vídeo 1", "review", null], ["Vídeo 2", "draft", "Rechazado"], ["Vídeo 4", "scheduled", "Sin hora: elige cuándo sale"], ["Vídeo 5", "draft", "Guion aprobado, falta el vídeo"],
     ]);
   });
   it("avisa de fallos y horas pasadas, y no de retrasos de menos de 2 horas", () => {
@@ -37,12 +37,19 @@ describe("carpetas", () => {
     expect(sortFolders([acc("a", "A"), acc("b", "B"), acc("c", "C")], e).map((x) => x.id)).toEqual(["c", "b", "a"]);
     expect(inFolder(e, "review", "b")).toEqual([]);
   });
-  it("propone el siguiente día libre a las 18:00", () => {
-    const now = new Date(2026, 11, 24, 17, 45);
-    const taken = new Date(2026, 11, 25, 18).toISOString();
-    expect(nextSlot([], "a", now)).toEqual(new Date(2026, 11, 25, 18));
-    expect(nextSlot([pub("p", null, "scheduled", { scheduledAt: taken })], "a", now)).toEqual(new Date(2026, 11, 26, 18));
-    expect(nextSlot([], "a", new Date(2026, 11, 24, 9))).toEqual(new Date(2026, 11, 24, 18));
+  it("propone lunes, miércoles o viernes a las 18:00, sin repetir día entre cuentas", () => {
+    const now = new Date(2026, 11, 9, 17, 45); // miércoles, ya sin margen
+    const taken = pub("p", null, "scheduled", { accountId: "otra", scheduledAt: new Date(2026, 11, 11, 18).toISOString() });
+    expect(nextSlot([], now)).toEqual(new Date(2026, 11, 11, 18));
+    expect(nextSlot([taken], now)).toEqual(new Date(2026, 11, 14, 18));
+    expect(nextSlot([{ ...taken, status: "failed" }], now)).toEqual(new Date(2026, 11, 11, 18));
+    expect(nextSlot([], new Date(2026, 11, 9, 9))).toEqual(new Date(2026, 11, 9, 18));
+  });
+  it("con el mes acabando coloca los vídeos en el siguiente", () => {
+    expect(nextSlot([], new Date(2026, 11, 24, 9))).toEqual(new Date(2026, 11, 25, 18));
+    const now = new Date(2026, 11, 25, 20), pubs: Publication[] = [];
+    for (let i = 0; i < 4; i++) pubs.push(pub(`p${i}`, null, "scheduled", { scheduledAt: nextSlot(pubs, now).toISOString() }));
+    expect(pubs.map((p) => toLocalInput(new Date(p.scheduledAt!)))).toEqual(["2027-01-01T18:00", "2027-01-04T18:00", "2027-01-06T18:00", "2027-01-08T18:00"]);
   });
   it("no deja dos vídeos de YouTube el mismo día de Madrid", () => {
     const yt = acc("a", "A"), at = (s: string) => new Date(s), p = [pub("p", null, "scheduled", { scheduledAt: "2026-12-24T22:30:00Z" })];
@@ -96,14 +103,23 @@ describe("aprobar desde la carpeta", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aprobar y programar" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Elige una fecha y hora futuras");
   });
-  it("pedir cambios exige decir qué cambiar", async () => {
+  it.each(["", "Otra voz"])("rechaza con o sin motivo (%j)", async (why) => {
     renderAt("/por-aprobar");
     fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Pedir cambios" }));
-    expect((screen.getByRole("button", { name: "Pedir cambios" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("¿Qué hay que cambiar?"), { target: { value: "Otra voz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Pedir cambios" }));
-    await waitFor(() => expect(data.decideContent).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "rejected", "Otra voz"));
+    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    expect(data.decideContent).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Por qué lo rechazas/), { target: { value: why } });
+    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(data.decideContent).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "rejected", why));
+  });
+  it("el calendario se abre en el mes de lo programado y deja cambiar la fecha", async () => {
+    const d = new Date(); d.setMonth(d.getMonth() + 2, 10); d.setHours(18, 0, 0, 0);
+    data.listContent.mockResolvedValue([item("1", "a", "approved")]);
+    data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { scheduledAt: d.toISOString() })]);
+    renderAt("/calendar");
+    fireEvent.click(await screen.findByRole("button", { name: "Pub p, Programada" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar la hora" }));
+    await waitFor(() => expect(data.reschedule).toHaveBeenCalled());
   });
   it("avisa y bloquea si el día ya está ocupado", async () => {
     const d = new Date(Date.now() + 5 * 86_400_000); d.setHours(12, 0, 0, 0);

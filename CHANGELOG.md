@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 · 2026-12-25 · Revisar y colocar los vídeos en el mes
+- «Rechazar» en lugar de «Pedir cambios»: el motivo es opcional. El vídeo queda en «En preparación» y se puede volver a pasar a «Por aprobar».
+- Al aprobar se propone lunes, miércoles o viernes a las 18:00, sin repetir día entre cuentas. En la última semana del mes propone ya el mes siguiente.
+- Calendario: abre en vista de mes, en el mes de lo próximo programado, y al pulsar un vídeo se ve y se le cambia la fecha.
+- Pruebas: 85 en Vitest.
+
 ## 0.15.0 · 2026-12-24 · Carpetas por cuenta, al estilo del Finder
 - Inicio nuevo: una carpeta 3D por cuenta con sus vídeos asomando y un número rojo con lo que hay por aprobar. Overview pasa a `/resumen`.
 - Dentro de cada carpeta: Por aprobar, Programados, Publicados y En preparación. Las mismas vistas existen para todas las cuentas a la vez.
