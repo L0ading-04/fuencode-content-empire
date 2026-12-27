@@ -37,19 +37,20 @@ describe("carpetas", () => {
     expect(sortFolders([acc("a", "A"), acc("b", "B"), acc("c", "C")], e).map((x) => x.id)).toEqual(["c", "b", "a"]);
     expect(inFolder(e, "review", "b")).toEqual([]);
   });
-  it("propone lunes, miércoles o viernes a las 18:00, sin repetir día entre cuentas", () => {
-    const now = new Date(2026, 11, 9, 17, 45); // miércoles, ya sin margen
-    const taken = pub("p", null, "scheduled", { accountId: "otra", scheduledAt: new Date(2026, 11, 11, 18).toISOString() });
-    expect(nextSlot([], now)).toEqual(new Date(2026, 11, 11, 18));
-    expect(nextSlot([taken], now)).toEqual(new Date(2026, 11, 14, 18));
-    expect(nextSlot([{ ...taken, status: "failed" }], now)).toEqual(new Date(2026, 11, 11, 18));
-    expect(nextSlot([], new Date(2026, 11, 9, 9))).toEqual(new Date(2026, 11, 9, 18));
+  it("propone un vídeo cada dos días por cuenta, a las 18:00, sin que cuenten los de otras", () => {
+    const now = new Date(2026, 11, 9, 17, 45); // ya sin margen para hoy
+    const taken = pub("p", null, "scheduled", { scheduledAt: new Date(2026, 11, 11, 18).toISOString() });
+    expect(nextSlot([], "a", now)).toEqual(new Date(2026, 11, 10, 18));
+    expect(nextSlot([taken], "a", now)).toEqual(new Date(2026, 11, 13, 18));
+    expect(nextSlot([taken], "otra", now)).toEqual(new Date(2026, 11, 10, 18));
+    expect(nextSlot([{ ...taken, status: "failed" }], "a", now)).toEqual(new Date(2026, 11, 10, 18));
+    expect(nextSlot([], "a", new Date(2026, 11, 9, 9))).toEqual(new Date(2026, 11, 9, 18));
   });
-  it("con el mes acabando coloca los vídeos en el siguiente", () => {
-    expect(nextSlot([], new Date(2026, 11, 24, 9))).toEqual(new Date(2026, 11, 25, 18));
-    const now = new Date(2026, 11, 25, 20), pubs: Publication[] = [];
-    for (let i = 0; i < 4; i++) pubs.push(pub(`p${i}`, null, "scheduled", { scheduledAt: nextSlot(pubs, now).toISOString() }));
-    expect(pubs.map((p) => toLocalInput(new Date(p.scheduledAt!)))).toEqual(["2027-01-01T18:00", "2027-01-04T18:00", "2027-01-06T18:00", "2027-01-08T18:00"]);
+  it("con el mes acabando coloca los vídeos en el siguiente, alrededor de los que ya hay", () => {
+    expect(nextSlot([], "a", new Date(2026, 11, 24, 9))).toEqual(new Date(2026, 11, 24, 18));
+    const now = new Date(2026, 11, 25, 20), pubs = [pub("fijo", null, "scheduled", { scheduledAt: new Date(2027, 0, 6, 18).toISOString() })];
+    for (let i = 0; i < 4; i++) pubs.push(pub(`p${i}`, null, "scheduled", { scheduledAt: nextSlot(pubs, "a", now).toISOString() }));
+    expect(pubs.slice(1).map((p) => toLocalInput(new Date(p.scheduledAt!)))).toEqual(["2027-01-01T18:00", "2027-01-03T18:00", "2027-01-08T18:00", "2027-01-10T18:00"]);
   });
   it("no deja dos vídeos de YouTube el mismo día de Madrid", () => {
     const yt = acc("a", "A"), at = (s: string) => new Date(s), p = [pub("p", null, "scheduled", { scheduledAt: "2026-12-24T22:30:00Z" })];

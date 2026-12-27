@@ -90,20 +90,21 @@ export function dayTaken(pubs: Publication[], account: Account, when: Date, exce
 export const VISIBILITY: Record<PublishPrivacy, string> = { private: "Publicado en privado", unlisted: "Publicado oculto", public: "Publicado" };
 export const visibility = (p: Publication | null, a: Account | undefined): PublishPrivacy => p?.privacy ?? a?.publishPrivacy ?? "public";
 
-/** Ritmo que se propone al aprobar: lunes, miércoles y viernes a las 18:00. */
-const PUBLISH_DAYS = [1, 3, 5];
+/** Ritmo que pidió Thomas: en cada cuenta, un vídeo cada dos días, a las 18:00. */
+const DAYS_BETWEEN = 2;
 /** Con el mes a punto de acabar, lo que se aprueba se coloca ya en el siguiente. */
 const MONTH_END_DAYS = 7;
 
 /**
- * Fecha que se propone al aprobar: el siguiente hueco del ritmo sin ningún otro vídeo ese día, de la cuenta que sea,
- * para que el mes quede repartido. Es solo una propuesta: Thomas puede elegir cualquier otra.
+ * Fecha que se propone al aprobar: el primer día que quede a dos o más de cualquier otro vídeo de la misma cuenta.
+ * Es solo una propuesta: Thomas puede elegir cualquier otra.
  */
-export function nextSlot(pubs: Publication[], now = new Date()): Date {
-  const busy = new Set(pubs.filter((p) => p.scheduledAt && p.status !== "failed").map((p) => dayKey(p.scheduledAt!)));
+export function nextSlot(pubs: Publication[], accountId: string, now = new Date()): Date {
+  const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  const taken = pubs.filter((p) => p.accountId === accountId && p.scheduledAt && p.status !== "failed").map((p) => dayNumber(new Date(p.scheduledAt!)));
   const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
   const d = left < MONTH_END_DAYS ? new Date(now.getFullYear(), now.getMonth() + 1, 1, 18) : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18);
-  while (d.getTime() < now.getTime() + 30 * 60_000 || !PUBLISH_DAYS.includes(d.getDay()) || busy.has(dayKey(d))) d.setDate(d.getDate() + 1);
+  while (d.getTime() < now.getTime() + 30 * 60_000 || taken.some((t) => Math.abs(t - dayNumber(d)) < DAYS_BETWEEN)) d.setDate(d.getDate() + 1);
   return d;
 }
 

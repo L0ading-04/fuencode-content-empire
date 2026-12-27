@@ -22,7 +22,7 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
   const [src, setSrc] = useState<string | null>(null);
   const [title, setTitle] = useState(entry.title);
   const [description, setDescription] = useState(item?.description ?? "");
-  const [when, setWhen] = useState(() => toLocalInput(pub?.scheduledAt && !entry.problem ? new Date(pub.scheduledAt) : nextSlot(pubs)));
+  const [when, setWhen] = useState(() => toLocalInput(pub?.scheduledAt && !entry.problem ? new Date(pub.scheduledAt) : nextSlot(pubs, entry.accountId)));
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [lastNote, setLastNote] = useState("");
