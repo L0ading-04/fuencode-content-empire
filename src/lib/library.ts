@@ -6,7 +6,7 @@ export const FOLDER_STATES: { id: FolderState; label: string; one: string; empty
   { id: "review", label: "Por aprobar", one: "por aprobar", empty: "No tienes nada pendiente de aprobar." },
   { id: "scheduled", label: "Programados", one: "programados", empty: "Los vídeos que apruebes esperan aquí su hora de publicación." },
   { id: "published", label: "Publicados", one: "publicados", empty: "Aquí llegan los vídeos cuando la red confirma que están publicados." },
-  { id: "draft", label: "En preparación", one: "en preparación", empty: "Ideas y vídeos a medias, y los que pidas cambiar." },
+  { id: "draft", label: "En preparación", one: "en preparación", empty: "Ideas y vídeos a medias, y los que rechaces." },
 ];
 
 export interface Entry {
@@ -56,7 +56,7 @@ export function buildEntries(items: ContentItem[], pubs: Publication[], now = Da
     if (covered.has(i.id) && i.status === "approved") continue;
     const hasVideo = Boolean(i.video || i.panel);
     const state: FolderState = i.status === "in_review" ? "review" : i.status === "approved" && hasVideo ? "scheduled" : "draft";
-    const problem = i.status === "approved" ? (hasVideo ? "Sin hora: elige cuándo sale" : "Guion aprobado, falta el vídeo") : i.status === "rejected" ? "Pediste cambios" : null;
+    const problem = i.status === "approved" ? (hasVideo ? "Sin hora: elige cuándo sale" : "Guion aprobado, falta el vídeo") : i.status === "rejected" ? "Rechazado" : null;
     out.push({ key: i.id, accountId: i.accountId, title: i.title, state, item: i, pub: null, problem, sending: false, sortAt: i.updatedAt });
   }
   return out;
@@ -90,11 +90,21 @@ export function dayTaken(pubs: Publication[], account: Account, when: Date, exce
 export const VISIBILITY: Record<PublishPrivacy, string> = { private: "Publicado en privado", unlisted: "Publicado oculto", public: "Publicado" };
 export const visibility = (p: Publication | null, a: Account | undefined): PublishPrivacy => p?.privacy ?? a?.publishPrivacy ?? "public";
 
-/** Próximas 18:00 sin otro vídeo de la misma cuenta ese día. */
+/** Ritmo que pidió Thomas: en cada cuenta, un vídeo cada dos días, a las 18:00. */
+const DAYS_BETWEEN = 2;
+/** Con el mes a punto de acabar, lo que se aprueba se coloca ya en el siguiente. */
+const MONTH_END_DAYS = 7;
+
+/**
+ * Fecha que se propone al aprobar: el primer día que quede a dos o más de cualquier otro vídeo de la misma cuenta.
+ * Es solo una propuesta: Thomas puede elegir cualquier otra.
+ */
 export function nextSlot(pubs: Publication[], accountId: string, now = new Date()): Date {
-  const busy = new Set(pubs.filter((p) => p.accountId === accountId && p.scheduledAt && p.status !== "failed").map((p) => dayKey(p.scheduledAt!)));
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18);
-  while (d.getTime() < now.getTime() + 30 * 60_000 || busy.has(dayKey(d))) d.setDate(d.getDate() + 1);
+  const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  const taken = pubs.filter((p) => p.accountId === accountId && p.scheduledAt && p.status !== "failed").map((p) => dayNumber(new Date(p.scheduledAt!)));
+  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  const d = left < MONTH_END_DAYS ? new Date(now.getFullYear(), now.getMonth() + 1, 1, 18) : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18);
+  while (d.getTime() < now.getTime() + 30 * 60_000 || taken.some((t) => Math.abs(t - dayNumber(d)) < DAYS_BETWEEN)) d.setDate(d.getDate() + 1);
   return d;
 }
 

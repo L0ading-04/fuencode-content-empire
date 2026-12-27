@@ -15,7 +15,7 @@ describe("navegación", () => {
     expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual([...LIBRARY_NAV, ...TOOLS_NAV].map((n) => n.label));
   });
 
-  it.each([["/", "Carpetas"], ["/por-aprobar", "Por aprobar"], ["/programados", "Programados"], ["/publicados", "Publicados"], ["/resumen", "Central de operaciones"], ["/analytics", "Rendimiento"], ["/revenue", "Ingresos y costes"], ["/calendar", "Calendario editorial"], ["/studio", "Estudio de contenido"], ["/accounts", "Tus cuentas"], ["/agents", "Equipo de agentes"], ["/settings", "Configuración"]])("%s se renderiza con su encabezado", (to, title) => {
+  it.each([["/", "Mis vídeos"], ["/por-aprobar", "Por aprobar"], ["/programados", "Programados"], ["/publicados", "Publicados"], ["/resumen", "Central de operaciones"], ["/analytics", "Rendimiento"], ["/revenue", "Ingresos y costes"], ["/calendar", "Calendario editorial"], ["/studio", "Estudio de contenido"], ["/accounts", "Tus cuentas"], ["/agents", "Equipo de agentes"], ["/settings", "Configuración"]])("%s se renderiza con su encabezado", (to, title) => {
     renderAt(to);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
   });
