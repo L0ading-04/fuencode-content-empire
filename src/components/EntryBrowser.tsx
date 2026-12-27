@@ -5,12 +5,12 @@ import { VideoViewer } from "./VideoViewer";
 import { useLibrary } from "../lib/useLibrary";
 import type { Entry } from "../lib/library";
 
-/** Grupos de vídeos con su vista rápida y su editor. El orden de los grupos es el de la vista rápida. */
-export function EntryBrowser({ groups }: { groups: { accountId: string; entries: Entry[]; header?: React.ReactNode }[] }) {
+/** Grupos de vídeos (de una cuenta, o de todas si no se dice cuál) con su vista rápida y su editor. El orden de los grupos es el de la vista rápida. */
+export function EntryBrowser({ groups }: { groups: { accountId?: string; entries: Entry[]; header?: React.ReactNode }[] }) {
   const { accounts, entries: all, pubs, reload } = useLibrary();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
-  const column = groups.length > 1 && groups.every((g) => g.entries.length <= 2);
+  const column = groups.length > 1 && groups.every((g) => g.accountId && g.entries.length <= 2);
   const flat = groups.flatMap((g) => g.entries);
   const i = flat.findIndex((e) => e.key === openKey);
   const open = flat[i];
@@ -21,10 +21,10 @@ export function EntryBrowser({ groups }: { groups: { accountId: string; entries:
   return (
     <>
       <div className={column ? "grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4" : "space-y-10"}>
-        {groups.map((g) => (
-          <section key={g.accountId} className="min-w-0">
+        {groups.map((g, n) => (
+          <section key={g.accountId ?? n} className="min-w-0">
             {g.header}
-            <EntryGrid column={column} entries={g.entries} account={accounts.find((a) => a.id === g.accountId)} onOpen={(e) => setOpenKey(e.key)} />
+            <EntryGrid column={column} entries={g.entries} account={accounts.find((a) => a.id === g.accountId)} accounts={accounts} onOpen={(e) => setOpenKey(e.key)} />
           </section>
         ))}
       </div>

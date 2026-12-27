@@ -85,7 +85,21 @@ describe("aprobar desde la carpeta", () => {
     renderAt("/");
     expect(await screen.findByRole("link", { name: "Dios: 2 por aprobar" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Vacía: nada por aprobar" })).toBeTruthy();
-    expect(screen.getByText("2 vídeos por aprobar")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Por aprobar/ })).toBeTruthy();
+  });
+  it("en el inicio se ven los vídeos y se aprueban sin entrar en la carpeta", async () => {
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar y programar" }));
+    await waitFor(() => expect(data.approveVideo).toHaveBeenCalled());
+  });
+  it("sin nada pendiente lo dice y enseña los próximos en salir, por fecha", async () => {
+    const at = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+    data.listContent.mockResolvedValue([item("1", "a", "approved"), item("2", "b", "approved")]);
+    data.listPublications.mockResolvedValue([pub("tarde", "1", "scheduled", { scheduledAt: at(9) }), pub("pronto", "2", "scheduled", { accountId: "b", scheduledAt: at(2) })]);
+    renderAt("/");
+    expect(await screen.findByText("No tienes vídeos por aprobar")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Pub/ }).map((b) => b.textContent!.replace(/^youtube/, "").slice(0, 10))).toEqual(["Pub pronto", "Pub tardeD"]);
   });
   it("aprueba con título, descripción y hora, y pasa al siguiente", async () => {
     data.approveVideo.mockImplementation(async () => { data.listContent.mockResolvedValue([item("2", "a", "in_review")]); });

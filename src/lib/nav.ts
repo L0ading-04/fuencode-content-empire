@@ -5,7 +5,7 @@ export interface NavItem { to: string; label: string; icon: LucideIcon; count?: 
 
 /** Lo que Thomas usa a diario: sus carpetas y lo que espera su aprobación. */
 export const LIBRARY_NAV: NavItem[] = [
-  { to: "/", label: "Carpetas", icon: FolderOpen },
+  { to: "/", label: "Mis vídeos", icon: FolderOpen },
   { to: "/por-aprobar", label: "Por aprobar", icon: Clock3, count: "review" },
   { to: "/programados", label: "Programados", icon: CalendarCheck2, count: "scheduled" },
   { to: "/publicados", label: "Publicados", icon: CircleCheckBig },

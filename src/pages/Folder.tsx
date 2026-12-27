@@ -41,7 +41,7 @@ export default function Folder() {
 
   return (
     <>
-      <Link to="/" className="-ml-1.5 inline-flex items-center gap-0.5 py-1 text-gold hover:text-gold-2"><ChevronLeft size={20} />Carpetas</Link>
+      <Link to="/" className="-ml-1.5 inline-flex items-center gap-0.5 py-1 text-gold hover:text-gold-2"><ChevronLeft size={20} />Mis vídeos</Link>
       <header className="mt-1 mb-6 flex flex-wrap items-end justify-between gap-4 animate-rise">
         <div className="min-w-0">
           <h1 className="font-display text-[30px] leading-tight sm:text-[34px]">{account.name}</h1>
