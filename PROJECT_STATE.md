@@ -30,6 +30,7 @@
 - Fase 5b: voz en off, montaje FFmpeg y subtítulos (worker).
 - Fase 6: conectar Instagram, TikTok y YouTube y publicar lo programado.
   - Hecho (24-dic): función `publisher` + reloj cada 5 min que publica en YouTube vía Buffer lo aprobado. Falta el secreto `BUFFER_API_KEY` (Thomas) y la prueba real. Cada cuenta nace en `publish_privacy = private`.
+  - 29-dic: Buffer gratis ya no publica solo en YouTube. Preparado el envío directo con la API de YouTube (rama `claude/youtube-directo`), sin desplegar: faltan el OK de Thomas, las claves de Google y dar permiso al canal.
 
 ## Errores conocidos
 - El entorno de Claude no llega a supabase.co: las pruebas reales se hacen en el navegador del PC de Thomas.
