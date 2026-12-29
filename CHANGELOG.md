@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar · 2026-12-29 · Envío directo a YouTube, sin Buffer
+## 0.17.0 · 2026-12-29 · Envío directo a YouTube, sin Buffer
 - Buffer gratis dejó de publicar solo en YouTube el 29-dic. La función `publisher` sube ahora el vídeo con la API de YouTube, que es gratuita, en las cuentas con `youtube_channel_id`. Las demás siguen por Buffer.
 - Thomas da permiso a cada canal con un enlace firmado que caduca a los 3 días. El permiso se guarda en Vault y solo lo lee la función.
 - "Publicado" solo cuando YouTube termina de procesarlo con la privacidad pedida.
