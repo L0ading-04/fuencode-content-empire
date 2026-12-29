@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 · 2026-12-29 · Envío directo a YouTube, sin Buffer
+- Buffer gratis dejó de publicar solo en YouTube el 29-dic. La función `publisher` sube ahora el vídeo con la API de YouTube, que es gratuita, en las cuentas con `youtube_channel_id`. Las demás siguen por Buffer.
+- Thomas da permiso a cada canal con un enlace firmado que caduca a los 3 días. El permiso se guarda en Vault y solo lo lee la función.
+- "Publicado" solo cuando YouTube termina de procesarlo con la privacidad pedida.
+- Secretos nuevos: `YOUTUBE_CLIENT_ID` y `YOUTUBE_CLIENT_SECRET`. Primero la migración `youtube_direct`, después la función.
+
 ## 0.13.0 · 2026-12-23 · Vídeos en el estudio y entrada para n8n
 - Content Studio: cada pieza puede llevar su vídeo (MP4, MOV o WebM, hasta 50 MB). Se sube con botón o arrastrando y se ve en la ficha. Cambiarlo obliga a aprobar otra vez.
 - Una pieza aprobada se puede enlazar con el vídeo subido a mano a la red. Queda "sin confirmar" hasta que la API lo confirma.

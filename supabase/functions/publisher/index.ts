@@ -1,9 +1,12 @@
-// Edge Function: publica en la red lo que Thomas ha aprobado, a través de Buffer.
+// Edge Function: publica en la red lo que Thomas ha aprobado.
+// - Si la cuenta tiene youtube_channel_id, lo sube directamente a YouTube; si no, pasa por Buffer.
 // - La llama pg_cron (private.call_publisher) con una clave interna guardada en Vault, por eso verify_jwt = false.
 // - Usa service_role, que salta RLS. Solo envía si hay aprobación positiva y la cuenta está conectada.
-// - BUFFER_API_KEY es un secreto de la función: no pasa por el navegador ni por la base de datos.
+// - BUFFER_API_KEY, YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET son secretos de la función: no pasan por el navegador ni por la base de datos.
+// - El GET es la vuelta de Google al dar permiso a un canal: solo vale con un `state` firmado aquí.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { type BufferPost, clean, lost, outcome, postInput, sameDay, WINDOW_MS } from "./logic.ts";
+import { type BufferPost, clean, lost, outcome, postInput, sameDay, videoBody, WINDOW_MS } from "./logic.ts";
+import * as yt from "./youtube.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -11,6 +14,12 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const bufferKey = () => Deno.env.get("BUFFER_API_KEY")?.trim() ?? "";
+const youtubeClient = (): yt.Client | null => {
+  const id = Deno.env.get("YOUTUBE_CLIENT_ID")?.trim(), secret = Deno.env.get("YOUTUBE_CLIENT_SECRET")?.trim();
+  return id && secret ? { id, secret } : null;
+};
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const redirect = `${Deno.env.get("SUPABASE_URL")}/functions/v1/publisher`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function check(error: { message: string } | null) {
@@ -70,11 +79,11 @@ async function uploadVideo(path: string, organizationId: string): Promise<string
 }
 
 interface Pub {
-  id: string; owner_id: string; account_id: string; title: string; claimed_at: string | null; buffer_post_id: string | null;
-  account: { buffer_channel_id: string | null; publish_privacy: string; publish_category: string };
+  id: string; owner_id: string; account_id: string; title: string; claimed_at: string | null; buffer_post_id: string | null; external_id: string | null; privacy: string | null;
+  account: { youtube_channel_id: string | null; buffer_channel_id: string | null; publish_privacy: string; publish_category: string };
   item: { status: string; assets: { description?: string; video?: { path?: string } } } | null;
 }
-const FIELDS = "id,owner_id,account_id,title,claimed_at,buffer_post_id,account:accounts!inner(buffer_channel_id,publish_privacy,publish_category,connected),item:content_items!inner(status,assets),approval:approvals!inner(decision)";
+const FIELDS = "id,owner_id,account_id,title,claimed_at,buffer_post_id,external_id,privacy,account:accounts!inner(youtube_channel_id,buffer_channel_id,publish_privacy,publish_category,connected),item:content_items!inner(status,assets),approval:approvals!inner(decision)";
 
 async function finish(p: Pub, values: Record<string, unknown>, action: string, details: Record<string, unknown>) {
   check((await db.from("publications").update(values).eq("id", p.id).eq("status", "scheduled")).error);
@@ -82,16 +91,58 @@ async function finish(p: Pub, values: Record<string, unknown>, action: string, d
 }
 const fail = (p: Pub, error: string) => finish(p, { status: "failed", error }, "publication.failed", { error });
 
-async function send(p: Pub, orgs: Org[]) {
+async function youtubeAccess(p: Pub): Promise<string> {
+  const client = youtubeClient();
+  if (!client) throw new Readable("Faltan las claves de la aplicación de Google.");
+  const { data, error } = await db.rpc("youtube_token", { account: p.account_id });
+  check(error);
+  if (!data) throw new Readable("Este canal no ha dado permiso. Hay que volver a conectarlo.");
+  return await yt.refresh(client, data as string);
+}
+
+async function sendYoutube(p: Pub) {
+  let handedOver = false;
+  try {
+    const path = p.item?.assets.video?.path;
+    if (!path) throw new Readable("Esta pieza no tiene vídeo. Vuelve a aprobarla en el panel.");
+    if (!clean(p.title, 100)) throw new Readable("Falta el título del vídeo.");
+    const access = await youtubeAccess(p);
+    const { data: file, error } = await db.storage.from("videos").download(path);
+    if (error || !file) throw new Readable("No encuentro el archivo del vídeo. Vuelve a aprobarlo en el panel.");
+    const url = await yt.startUpload(access, videoBody({ title: p.title, description: p.item!.assets.description, privacy: p.account.publish_privacy, category: p.account.publish_category }), file.size);
+    handedOver = true;
+    const id = await yt.sendFile(url, file);
+    check((await db.from("publications").update({ external_id: id }).eq("id", p.id)).error);
+  } catch (e) {
+    console.error("publisher.sendYoutube", p.id, (e as Error).message);
+    if (e instanceof Readable || e instanceof yt.YoutubeError) return await fail(p, e.message);
+    await fail(p, handedOver ? "Se cortó la subida a YouTube. Mira en YouTube Studio si está antes de repetir." : "No se pudo enviar a YouTube. Vuelve a programarlo.");
+  }
+}
+
+async function confirmYoutube(p: Pub) {
+  const now = Date.now(), id = p.external_id;
+  if (!id) {
+    if (lost(p.claimed_at!, now)) await fail(p, "El envío se cortó. Mira en YouTube Studio si está antes de repetir.");
+    return;
+  }
+  const s = await yt.videoStatus(await youtubeAccess(p), id);
+  const o = yt.videoOutcome(s, p.privacy ?? "private", now - Date.parse(p.claimed_at!), WINDOW_MS);
+  if (o.kind === "failed") await fail(p, o.error);
+  if (o.kind === "published") await finish(p, { status: "published", external_url: `https://www.youtube.com/watch?v=${id}`, published_at: new Date(now).toISOString(), error: null }, "publication.confirmed", { external_id: id });
+}
+
+async function send(p: Pub) {
   // Solo una ejecución se queda con la pieza: la otra no actualiza ninguna fila.
   const now = new Date().toISOString();
   const { data: mine, error } = await db.from("publications").update({ claimed_at: now, privacy: p.account.publish_privacy }).eq("id", p.id).eq("status", "scheduled").is("claimed_at", null).select("id");
   check(error);
   if (!mine?.length) return;
+  if (p.account.youtube_channel_id) return await sendYoutube(p);
   let handedOver = false;
   try {
     const channel = p.account.buffer_channel_id;
-    const org = orgs.find((o) => o.channels.some((c) => c.id === channel));
+    const org = (await organizations()).find((o) => o.channels.some((c) => c.id === channel));
     if (!channel || !org) throw new Readable("Este canal ya no está conectado en Buffer. Vuelve a conectarlo.");
     const { data: others, error: e } = await db.from("publications").select("claimed_at").eq("account_id", p.account_id).neq("id", p.id).neq("status", "failed").not("claimed_at", "is", null).order("claimed_at", { ascending: false }).limit(1);
     check(e);
@@ -116,6 +167,7 @@ async function send(p: Pub, orgs: Org[]) {
 
 async function confirm(p: Pub) {
   const now = Date.now();
+  if (!p.buffer_post_id && p.account.youtube_channel_id) return await confirmYoutube(p);
   if (!p.buffer_post_id) {
     if (lost(p.claimed_at!, now)) await fail(p, "El envío se cortó. Mira en Buffer si se publicó antes de repetir.");
     return;
@@ -136,17 +188,45 @@ async function run() {
     .eq("account.connected", true).eq("item.status", "approved").eq("approval.decision", "approved").order("scheduled_at").limit(1);
   check(due.error);
   const next = (due.data as unknown as Pub[])[0];
-  if (next) await send(next, await organizations());
+  if (next) await send(next);
+}
+
+/** Vuelta de Google: guarda el permiso del canal. No activa el envío, eso lo decide Thomas aparte. */
+async function connectYoutube(url: URL): Promise<Response> {
+  const text = (m: string, status = 200) => new Response(m, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  const client = youtubeClient();
+  const account = await yt.readState(url.searchParams.get("state") ?? "", serviceKey, Date.now());
+  if (!client || !account) return text("Este enlace no vale o ha caducado. Pide otro.", 400);
+  const code = url.searchParams.get("code");
+  if (!code) return text("No has dado el permiso. Puedes volver a abrir el enlace cuando quieras.", 400);
+  try {
+    const { access, refresh } = await yt.exchange(client, redirect, code);
+    const channel = await yt.myChannel(access);
+    check((await db.rpc("youtube_token_save", { account, channel: channel.id, token: refresh })).error);
+    const { data: a } = await db.from("accounts").select("owner_id,name").eq("id", account).single();
+    if (a) await db.from("audit_log").insert({ owner_id: a.owner_id, account_id: account, actor: "publisher", action: "youtube.authorized", entity: "account", entity_id: account, details: { channel: channel.id, title: channel.title } });
+    return text(`Listo. El canal «${channel.title}» queda enlazado con la cuenta «${a?.name ?? ""}» de Empire. Todavía no se envía nada. Ya puedes cerrar esta página.`);
+  } catch (e) {
+    console.error("publisher.connect", (e as Error).message);
+    return text(e instanceof yt.YoutubeError ? e.message : "No se ha podido guardar el permiso. Vuelve a abrir el enlace.", 502);
+  }
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "GET") return await connectYoutube(new URL(req.url));
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
   const { data: ok } = await db.rpc("publisher_key_ok", { k: req.headers.get("x-publisher-key") ?? "" });
   if (ok !== true) return json({ error: "Clave no válida" }, 401);
-  if (!bufferKey()) return json({ error: "Falta BUFFER_API_KEY" }, 503);
-  const { action } = await req.json().catch(() => ({})) as { action?: string };
+  const { action, account } = await req.json().catch(() => ({})) as { action?: string; account?: string };
+  // Enlace para que Thomas dé permiso a un canal. Sin cuenta, solo dice si están las claves.
+  if (action === "youtube-link") {
+    const client = youtubeClient();
+    if (!client) return json({ error: "Faltan YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET" }, 503);
+    return json({ redirect, link: account ? yt.consentUrl(client, redirect, await yt.makeState(account, serviceKey, Date.now())) : null });
+  }
   // Comprueba la clave de Buffer sin publicar nada.
   if (action === "check") {
+    if (!bufferKey()) return json({ error: "Falta BUFFER_API_KEY" }, 503);
     try { return json({ channels: (await organizations()).flatMap((o) => o.channels) }); } catch (e) { return json({ error: (e as Error).message }, 502); }
   }
   if (action !== "run") return json({ error: "Acción desconocida" }, 400);

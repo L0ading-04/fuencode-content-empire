@@ -25,6 +25,12 @@ export function postInput(p: { title: string; description: unknown; channelId: s
   };
 }
 
+/** Datos del vídeo para la API de YouTube. */
+export const videoBody = (p: { title: string; description: unknown; privacy: string; category: string }) => ({
+  snippet: { title: clean(p.title, 100), description: clean(p.description, 4900), categoryId: p.category },
+  status: { privacyStatus: p.privacy, selfDeclaredMadeForKids: false, containsSyntheticMedia: true },
+});
+
 export interface BufferPost { status: string; sentAt: string | null; externalLink: string | null; error: { message: string } | null }
 export type Outcome =
   | { kind: "wait" }
