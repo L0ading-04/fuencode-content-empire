@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Pencil, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, ExternalLink, Link2, Pencil, Send, Trash2, X } from "lucide-react";
 import { Button } from "./ui/Button";
 import { PlatformMark } from "./ui/PlatformMark";
 import { VideoThumb } from "./VideoThumb";
 import { posterOf } from "./Folder3D";
 import { field } from "./AccountForm";
-import { approveVideo, cancelPublication, decideContent, latestApproval, reschedule, schedulePublication, sendToReview, videoUrl } from "../lib/data";
-import { DAY_TAKEN, VISIBILITY, dayTaken, fmtWhen, nextSlot, panelUrl, toLocalInput, visibility, type Entry } from "../lib/library";
+import { approveVideo, cancelPublication, decideContent, latestApproval, linkPublication, publishNow, reschedule, schedulePublication, sendToReview, videoUrl } from "../lib/data";
+import { DAY_TAKEN, MODES, VISIBILITY, dayTaken, fmtWhen, nextSlot, panelUrl, toLocalInput, visibility, type Entry } from "../lib/library";
 import { useLibrary } from "../lib/useLibrary";
 import { platformById } from "../lib/platforms";
-import type { Account } from "../lib/types";
+import type { Account, PublishMode } from "../lib/types";
+import { Segmented } from "./ui/Segmented";
 
 interface Props { entry: Entry; account: Account; position: string; onPrev?: () => void; onNext?: () => void; onClose: () => void; /** Tras decidir: pasa al siguiente o cierra. */ onDone: () => void; onEdit: () => void }
 
@@ -23,13 +24,15 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
   const [title, setTitle] = useState(entry.title);
   const [description, setDescription] = useState(item?.description ?? "");
   const [when, setWhen] = useState(() => toLocalInput(pub?.scheduledAt && !entry.problem ? new Date(pub.scheduledAt) : nextSlot(pubs, entry.accountId)));
+  const [mode, setMode] = useState<PublishMode>(pub?.mode ?? (account.platform === "tiktok" ? "manual" : "auto"));
+  const [link, setLink] = useState("");
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [lastNote, setLastNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasVideo = Boolean(item?.video || item?.panel);
-  const taken = Boolean(when) && dayTaken(pubs, account, new Date(when), pub?.status === "scheduled" ? pub.id : undefined);
+  const taken = mode !== "manual" && Boolean(when) && dayTaken(pubs, account, new Date(when), pub?.status === "scheduled" ? pub.id : undefined);
   const seen = visibility(pub, account);
   const network = platformById(account.platform).name;
 
@@ -62,11 +65,16 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
 
   const arrow = "grid size-10 place-items-center rounded-full border border-white/15 bg-white/10 text-paper disabled:opacity-30";
   const whenField = (
-    <label className="block"><span className="mb-1.5 block text-fog-2">Se publica el</span>
+    <label className="block"><span className="mb-1.5 block text-fog-2">{mode === "manual" ? "Lo subes el" : mode === "semi" ? "Recordármelo el" : "Se publica el"}</span>
       <input type="datetime-local" className={field} value={when} onChange={(e) => setWhen(e.target.value)} />
       {taken && <span role="status" className="mt-1.5 block text-[13px] text-warn">{DAY_TAKEN}</span>}</label>
   );
-  const connection = account.connected ? seen !== "public" && (
+  const modeField = (
+    <div><span className="mb-1.5 block text-fog-2">Cómo sale</span>
+      <Segmented<PublishMode> label="Cómo sale" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
+      <p className="mt-1.5 text-[13px] text-fog-2">{MODES.find((m) => m.id === mode)!.help}</p></div>
+  );
+  const connection = mode === "manual" ? null : account.connected ? seen !== "public" && (
     <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[13px] text-fog-2">{seen === "private" ? `Se publicará en privado: solo se ve entrando en ${network} con tu cuenta.` : "Se publicará oculto: solo lo ve quien tenga el enlace."}</p>
   ) : (
     <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[13px] text-fog-2">{account.name} aún no está conectada a {network}. Si no lo está a esa hora, el vídeo no saldrá y podrás elegir otra.</p>
@@ -110,9 +118,9 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
                   <input className={field} value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} /></label>
                 <label className="block"><span className="mb-1.5 block text-fog-2">Descripción</span>
                   <textarea className={`${field} min-h-24`} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} /></label>
-                {whenField}{connection}
+                {modeField}{whenField}{connection}
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="gold" disabled={busy || !when || taken || !title.trim()} onClick={() => run(() => approveVideo(item, account, { title, description, when: new Date(when) }))}><Check size={17} />{busy ? "Guardando…" : "Aprobar y programar"}</Button>
+                  <Button variant="gold" disabled={busy || !when || taken || !title.trim()} onClick={() => run(() => approveVideo(item, account, { title, description, when: new Date(when), mode }))}><Check size={17} />{busy ? "Guardando…" : "Aprobar y programar"}</Button>
                   <Button disabled={busy} onClick={() => setAsking(true)}><X size={16} />Rechazar</Button>
                 </div>
               </>
@@ -129,10 +137,22 @@ export function VideoViewer({ entry, account, position, onPrev, onNext, onClose,
             {state === "scheduled" && entry.sending && <p className="text-[15px] text-paper">Se está enviando a {network} ahora. Suele tardar unos minutos.</p>}
             {state === "scheduled" && !entry.sending && (
               <>
-                {pub?.scheduledAt && !entry.problem && <p className="text-[15px] text-paper">{account.connected ? "Se publica" : "Programado para"} {fmtWhen(pub.scheduledAt)}</p>}
-                {item && whenField}{connection}
+                {pub?.scheduledAt && !entry.problem && <p className="text-[15px] text-paper">{pub.mode === "manual" ? "Lo subes tú" : pub.mode === "semi" ? "Te espera" : account.connected ? "Se publica" : "Programado para"} {fmtWhen(pub.scheduledAt)}</p>}
+                {pub?.mode === "semi" && pub.status === "scheduled" && (
+                  <div><Button variant="gold" disabled={busy || !account.connected} onClick={() => run(() => publishNow(pub, account))}><Send size={16} />Publicar ahora</Button>
+                    {!account.connected && <p className="mt-1.5 text-[13px] text-fog-2">Podrás pulsarlo cuando {account.name} esté conectada.</p>}</div>
+                )}
+                {pub?.mode === "manual" && item && (
+                  <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void run(() => linkPublication(item, account, pub, link)); }}>
+                    {src && <a className="inline-flex items-center gap-1.5 text-gold hover:underline" href={src} download={item.panel?.file ?? item.video?.name} target="_blank" rel="noreferrer"><Download size={15} />Descargar el vídeo</a>}
+                    <label className="block"><span className="mb-1.5 block text-fog-2">¿Ya lo has subido? Pega el enlace</span>
+                      <input className={field} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" /></label>
+                    <Button type="submit" variant="gold" disabled={busy || !link.trim()}><Link2 size={16} />Guardar enlace</Button>
+                  </form>
+                )}
+                {item && modeField}{item && whenField}{connection}
                 <div className="flex flex-wrap gap-2">
-                  {item && <Button variant="gold" disabled={busy || !when || taken} onClick={() => run(() => (pub ? reschedule(pub, item, account, new Date(when)) : schedulePublication(item, account, new Date(when))))}>{pub ? "Cambiar la hora" : "Programar"}</Button>}
+                  {item && <Button variant={pub && pub.mode && pub.mode !== "auto" ? "ghost" : "gold"} disabled={busy || !when || taken} onClick={() => run(() => (pub ? reschedule(pub, item, account, new Date(when), mode) : schedulePublication(item, account, new Date(when), mode)))}>{pub ? "Guardar cambios" : "Programar"}</Button>}
                   {pub && <Button disabled={busy} onClick={() => run(() => cancelPublication(pub))}><Trash2 size={16} />Quitar de la cola</Button>}
                 </div>
               </>

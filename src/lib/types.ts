@@ -57,7 +57,14 @@ export interface Publication {
   claimedAt?: string | null;
   /** Privacidad con la que salió; si falta, vale la de la cuenta. */
   privacy?: PublishPrivacy | null;
+  /** Cómo sale; si falta, automático. */
+  mode?: PublishMode;
+  /** Cuándo pulsó Thomas «Publicar ahora» en un envío semiautomático. */
+  confirmedAt?: string | null;
 }
+
+/** auto: solo, en su fecha. semi: cuando Thomas lo confirma. manual: lo sube él. */
+export type PublishMode = "auto" | "semi" | "manual";
 
 /** Campos editables de una cuenta (formulario crear/configurar). */
 export interface AccountInput {

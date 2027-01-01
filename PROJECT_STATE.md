@@ -31,6 +31,10 @@
 - Prueba real del chat con el navegador integrado del PC de Thomas.
 - Fase 5b: voz en off, montaje FFmpeg y subtítulos (worker).
 - Fase 6: conectar Instagram, TikTok y YouTube y publicar lo programado.
+  - Hecho (24-dic): función `publisher` + reloj cada 5 min que publica en YouTube vía Buffer lo aprobado. Falta el secreto `BUFFER_API_KEY` (Thomas) y la prueba real. Cada cuenta nace en `publish_privacy = private`.
+  - 29-dic: Buffer gratis ya no publica solo en YouTube. Preparado el envío directo con la API de YouTube (rama `claude/youtube-directo`) y desplegado con el OK de Thomas a las 19:11: faltan las claves de Google (`YOUTUBE_CLIENT_ID` y `YOUTUBE_CLIENT_SECRET`), dar permiso al canal y la prueba real.
+
+  - 1-ene-2027: opción automático, semiautomático o manual por vídeo (rama `claude/modo-publicacion`, 0.18.0). Migración y función `publisher` v5 INSTALADAS el 2-ene a las 00:12 con el OK de Thomas; falta la app en el VPS (necesita su PC). Función `video-upload` desplegada el 1-ene (sube vídeos por revisar sin PC).
 
 ## Errores conocidos
 - El entorno de Claude no llega a supabase.co: las pruebas reales se hacen en el navegador del PC de Thomas.

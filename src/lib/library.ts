@@ -1,5 +1,5 @@
 // Biblioteca: ordena piezas y publicaciones en carpetas por cuenta y estado. Lógica pura, sin red.
-import type { Account, ContentItem, Publication, PublishPrivacy } from "./types";
+import type { Account, ContentItem, Publication, PublishMode, PublishPrivacy } from "./types";
 
 export type FolderState = "review" | "scheduled" | "published" | "draft";
 export const FOLDER_STATES: { id: FolderState; label: string; one: string; empty: string }[] = [
@@ -36,7 +36,11 @@ export const isSending = (p: Publication | null | undefined) => p?.status === "s
 
 function pubProblem(p: Publication, now: number): string | null {
   if (p.status === "failed") return p.error || "La red ha rechazado el vídeo";
-  if (p.status === "scheduled" && !isSending(p) && p.scheduledAt && Date.parse(p.scheduledAt) < now - LATE_MS) return "Hora pasada: elige otra";
+  if (p.status !== "scheduled" || isSending(p) || !p.scheduledAt) return null;
+  const at = Date.parse(p.scheduledAt);
+  if (p.mode === "manual") return at < now ? "Te toca subirlo" : null;
+  if (p.mode === "semi" && !p.confirmedAt) return at < now ? "Espera tu toque para salir" : null;
+  if (at < now - LATE_MS) return "Hora pasada: elige otra";
   return null;
 }
 
@@ -85,6 +89,13 @@ export function dayTaken(pubs: Publication[], account: Account, when: Date, exce
   const day = dayKey(when);
   return pubs.some((p) => p.accountId === account.id && p.id !== exceptId && p.status !== "failed" && [p.claimedAt, p.scheduledAt, p.publishedAt].some((d) => d && dayKey(d) === day));
 }
+
+/** Cómo sale cada vídeo, tal como lo elige Thomas. */
+export const MODES: { id: PublishMode; label: string; help: string }[] = [
+  { id: "auto", label: "Automático", help: "Sale solo en su fecha." },
+  { id: "semi", label: "Semiautomático", help: "No sale hasta que entres aquí y pulses «Publicar ahora»." },
+  { id: "manual", label: "Manual", help: "No se envía nada: descargas el vídeo, lo subes tú y pegas el enlace." },
+];
 
 /** Con qué visibilidad salió un vídeo, en palabras de Thomas. */
 export const VISIBILITY: Record<PublishPrivacy, string> = { private: "Publicado en privado", unlisted: "Publicado oculto", public: "Publicado" };

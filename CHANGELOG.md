@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.0 · 2027-01-01 · Automático, semiautomático o manual en cada vídeo
+- Al aprobar un vídeo, o después, se elige cómo sale: solo en su fecha, cuando Thomas pulse «Publicar ahora», o subido por él.
+- El publicador no toca los manuales ni los semiautomáticos sin confirmar. Un semiautomático cambiado de hora hay que confirmarlo otra vez.
+- Manual: descargar el vídeo y pegar el enlace. Enlazar un vídeo lo saca de la cola, para que no se publique dos veces.
+- Primero la migración `publish_mode`, después la función `publisher` y por último la app.
+
+## 0.17.0 · 2026-12-29 · Envío directo a YouTube, sin Buffer
+- Buffer gratis dejó de publicar solo en YouTube el 29-dic. La función `publisher` sube ahora el vídeo con la API de YouTube, que es gratuita, en las cuentas con `youtube_channel_id`. Las demás siguen por Buffer.
+- Thomas da permiso a cada canal con un enlace firmado que caduca a los 3 días. El permiso se guarda en Vault y solo lo lee la función.
+- "Publicado" solo cuando YouTube termina de procesarlo con la privacidad pedida.
+- Secretos nuevos: `YOUTUBE_CLIENT_ID` y `YOUTUBE_CLIENT_SECRET`. Primero la migración `youtube_direct`, después la función.
+
 ## 0.16.0 · 2026-12-25 · Revisar y colocar los vídeos en el mes
 - «Rechazar» en lugar de «Pedir cambios»: el motivo es opcional. El vídeo queda en «En preparación» y se puede volver a pasar a «Por aprobar».
 - El inicio («Mis vídeos») enseña primero los vídeos por aprobar, después los próximos en salir y al final las carpetas; se ven y se deciden sin entrar en ninguna.
