@@ -7,7 +7,7 @@ vi.mock("../lib/supabase", () => ({ supabase: { auth: { signOut: vi.fn() } }, su
 vi.mock("../lib/auth", () => ({ useAuth: () => ({ session: { user: { email: "t@example.com" } }, loading: false }) }));
 const data = vi.hoisted(() => ({
   listAccounts: vi.fn(), listContent: vi.fn(), listPublications: vi.fn(), approveVideo: vi.fn(), decideContent: vi.fn(), reschedule: vi.fn(),
-  schedulePublication: vi.fn(), cancelPublication: vi.fn(), sendToReview: vi.fn(), createContent: vi.fn(), uploadVideo: vi.fn(),
+  schedulePublication: vi.fn(), publishNow: vi.fn(), linkPublication: vi.fn(), cancelPublication: vi.fn(), sendToReview: vi.fn(), createContent: vi.fn(), uploadVideo: vi.fn(),
   latestApproval: vi.fn(async () => ({ note: "Otra voz" })), videoUrl: vi.fn(async () => "blob:v"), MAX_VIDEO_MB: 50,
 }));
 vi.mock("../lib/data", () => data);
@@ -28,6 +28,11 @@ describe("carpetas", () => {
   });
   it("avisa de fallos y horas pasadas, y no de retrasos de menos de 2 horas", () => {
     expect(states([], [pub("x", null, "failed", { error: "Cuota agotada" }), pub("y", null, "scheduled", { scheduledAt: "2026-12-24T09:59:00Z" }), pub("z", null, "scheduled", { scheduledAt: "2026-12-24T10:30:00Z" })]).map((s) => s[2])).toEqual(["Cuota agotada", "Hora pasada: elige otra", null]);
+  });
+  it("lo manual y lo semiautomático esperan a Thomas; lo ya confirmado sigue las reglas del automático", () => {
+    const late = { scheduledAt: "2026-12-24T09:00:00Z" };
+    expect(states([], [pub("m", null, "scheduled", { ...late, mode: "manual" }), pub("s", null, "scheduled", { ...late, mode: "semi" }), pub("c", null, "scheduled", { ...late, mode: "semi", confirmedAt: late.scheduledAt }), pub("f", null, "scheduled", { mode: "manual" })]).map((x) => x[2]))
+      .toEqual(["Te toca subirlo", "Espera tu toque para salir", "Hora pasada: elige otra", null]);
   });
   it("una pieza devuelta a revisión no sigue en la cola", () => {
     expect(states([item("1", "a", "in_review")], [pub("p", "1", "scheduled")])).toEqual([["Vídeo 1", "review", null]]);
@@ -133,7 +138,7 @@ describe("aprobar desde la carpeta", () => {
     data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { scheduledAt: d.toISOString() })]);
     renderAt("/calendar");
     fireEvent.click(await screen.findByRole("button", { name: "Pub p, Programada" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cambiar la hora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() => expect(data.reschedule).toHaveBeenCalled());
   });
   it("avisa y bloquea si el día ya está ocupado", async () => {
@@ -153,7 +158,7 @@ describe("aprobar desde la carpeta", () => {
     data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { claimedAt: new Date().toISOString() }), pub("q", "2", "published", { publishedAt: "2026-12-20T18:00:00Z" })]);
     renderAt("/programados");
     fireEvent.click(await screen.findByRole("button", { name: /Enviándose ahora/ }));
-    expect(screen.queryByRole("button", { name: /Cambiar la hora|Quitar de la cola|Editar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Guardar cambios|Quitar de la cola|Editar/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     fireEvent.click(screen.getAllByRole("link", { name: "Publicados" })[0]);
     expect(await screen.findByText("Publicado en privado")).toBeTruthy();
@@ -163,7 +168,39 @@ describe("aprobar desde la carpeta", () => {
     data.listPublications.mockResolvedValue([pub("p", "1", "failed", { error: "Cuota agotada" })]);
     renderAt("/programados");
     fireEvent.click(await screen.findByRole("button", { name: /Cuota agotada/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Cambiar la hora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() => expect(data.reschedule).toHaveBeenCalled());
+  });
+  it("al aprobar se elige cómo sale, y por defecto es automático", async () => {
+    renderAt("/por-aprobar");
+    fireEvent.click(await screen.findByRole("button", { name: /Vídeo 1/ }));
+    expect(screen.getByRole("tab", { name: "Automático" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Semiautomático" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar y programar" }));
+    await waitFor(() => expect(data.approveVideo).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ mode: "semi" })));
+  });
+  it("el semiautomático se publica con un toque, solo si la cuenta está conectada", async () => {
+    data.listContent.mockResolvedValue([item("1", "a", "approved")]);
+    data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { mode: "semi", scheduledAt: "2026-12-20T18:00:00Z" })]);
+    const first = renderAt("/programados");
+    fireEvent.click(await screen.findByRole("button", { name: /Espera tu toque/ }));
+    expect((screen.getByRole("button", { name: "Publicar ahora" }) as HTMLButtonElement).disabled).toBe(true);
+    first.unmount();
+    data.listAccounts.mockResolvedValue([{ ...acc("a", "Dios"), connected: true, publishPrivacy: "public" }]);
+    renderAt("/programados");
+    fireEvent.click(await screen.findByRole("button", { name: /Espera tu toque/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar ahora" }));
+    await waitFor(() => expect(data.publishNow).toHaveBeenCalledWith(expect.objectContaining({ id: "p" }), expect.objectContaining({ id: "a" })));
+  });
+  it("el manual ofrece descargar el vídeo y guardar el enlace", async () => {
+    data.listContent.mockResolvedValue([item("1", "a", "approved")]);
+    data.listPublications.mockResolvedValue([pub("p", "1", "scheduled", { mode: "manual", scheduledAt: "2026-12-20T18:00:00Z" })]);
+    renderAt("/programados");
+    fireEvent.click(await screen.findByRole("button", { name: /Te toca subirlo/ }));
+    expect(screen.queryByRole("button", { name: "Publicar ahora" })).toBeNull();
+    expect(await screen.findByRole("link", { name: "Descargar el vídeo" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Pega el enlace/), { target: { value: "https://youtu.be/2a4Wr8UsHfc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar enlace" }));
+    await waitFor(() => expect(data.linkPublication).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), expect.anything(), expect.objectContaining({ id: "p" }), "https://youtu.be/2a4Wr8UsHfc"));
   });
 });

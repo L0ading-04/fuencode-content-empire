@@ -1,5 +1,5 @@
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, AutomationKey, ContentItem, ContentPatch, ContentStatus, ContentVideo, PanelVideo, Cost, CostCategory, MetricSnapshot, Publication, Revenue, VideoDetail, VideoStat } from "./types";
+import type { Account, AccountInput, AccountProposal, Agent, AgentMessage, AgentReply, AgentSpend, AgentTask, Approval, AuditEntry, AutomationKey, ContentItem, ContentPatch, ContentStatus, ContentVideo, PanelVideo, Cost, CostCategory, MetricSnapshot, Publication, PublishMode, Revenue, VideoDetail, VideoStat } from "./types";
 import { DAY_TAKEN, dayTaken, panelUrl } from "./library";
 import { AGENT_DEFAULT_MODEL } from "./models";
 import { platformById, isPlatformUrl } from "./platforms";
@@ -117,7 +117,7 @@ export async function listPublications(): Promise<Publication[]> {
     id: r.id, accountId: r.account_id, platform: r.platform, title: r.title, status: r.status,
     scheduledAt: r.scheduled_at, publishedAt: r.published_at,
     contentItemId: r.content_item_id ?? null, approvalId: r.approval_id ?? null, externalUrl: r.external_url ?? null, error: r.error ?? null,
-    claimedAt: r.claimed_at ?? null, privacy: r.privacy ?? null,
+    claimedAt: r.claimed_at ?? null, privacy: r.privacy ?? null, mode: r.publish_mode ?? "auto", confirmedAt: r.confirmed_at ?? null,
   }));
 }
 
@@ -361,7 +361,7 @@ async function storePanelVideo(item: ContentItem): Promise<ContentVideo | null> 
 }
 
 /** Aprueba un vídeo y lo deja programado con su título y descripción definitivos. */
-export async function approveVideo(item: ContentItem, account: Account, v: { title: string; description: string; when: Date }): Promise<void> {
+export async function approveVideo(item: ContentItem, account: Account, v: { title: string; description: string; when: Date; mode: PublishMode }): Promise<void> {
   if (item.status !== "in_review") throw new Error("Solo se puede decidir sobre piezas en revisión");
   const title = cleanText(v.title, MAX_TITLE), description = cleanText(v.description, MAX_DESCRIPTION);
   if (!title) throw new Error("El título no puede quedar vacío");
@@ -375,22 +375,34 @@ export async function approveVideo(item: ContentItem, account: Account, v: { tit
     if (!item.video) await db().storage.from("videos").remove([video.path]);
     fail(error);
   }
-  await schedulePublication(await decideContent(rowToContent(data!), "approved", ""), account, v.when);
+  await schedulePublication(await decideContent(rowToContent(data!), "approved", ""), account, v.when, v.mode);
 }
 
-/** Cambia la hora de una publicación pendiente; si había fallado, crea un intento nuevo. */
-export async function reschedule(pub: Publication, item: ContentItem, account: Account, when: Date): Promise<void> {
+/** Cambia la hora o el modo de una publicación pendiente; si había fallado, crea un intento nuevo. */
+export async function reschedule(pub: Publication, item: ContentItem, account: Account, when: Date, mode: PublishMode = pub.mode ?? "auto"): Promise<void> {
   if (Number.isNaN(when.getTime()) || when.getTime() < Date.now()) throw new Error("Elige una fecha y hora futuras");
   if (pub.status === "failed") {
-    await schedulePublication(item, account, when);
+    await schedulePublication(item, account, when, mode);
     await cancelPublication(pub);
     return;
   }
   await assertFreeDay(account, when, pub.id);
-  const { data, error } = await db().from("publications").update({ scheduled_at: when.toISOString() }).eq("id", pub.id).eq("status", "scheduled").is("claimed_at", null).select();
+  const { data, error } = await db().from("publications").update({ scheduled_at: when.toISOString(), publish_mode: mode, confirmed_at: null }).eq("id", pub.id).eq("status", "scheduled").is("claimed_at", null).select();
   fail(error);
   if (!data?.length) throw new Error(SENDING);
-  await audit("publication.reschedule", pub.id, pub.accountId, { title: pub.title, scheduled_at: when.toISOString() });
+  await audit("publication.reschedule", pub.id, pub.accountId, { title: pub.title, scheduled_at: when.toISOString(), mode });
+}
+
+/** El toque que espera un envío semiautomático: el publicador lo recoge en los minutos siguientes. */
+export async function publishNow(pub: Publication, account: Account): Promise<void> {
+  if (pub.mode !== "semi") throw new Error("Solo los vídeos semiautomáticos se publican con este botón");
+  if (!account.connected) throw new Error(`${account.name} aún no está conectada: el vídeo no saldría`);
+  const now = new Date();
+  await assertFreeDay(account, now, pub.id);
+  const { data, error } = await db().from("publications").update({ scheduled_at: now.toISOString(), confirmed_at: now.toISOString() }).eq("id", pub.id).eq("status", "scheduled").eq("publish_mode", "semi").is("claimed_at", null).select();
+  fail(error);
+  if (!data?.length) throw new Error(SENDING);
+  await audit("publication.confirm", pub.id, pub.accountId, { title: pub.title });
 }
 
 export async function latestApproval(itemId: string): Promise<Approval | null> {
@@ -417,7 +429,7 @@ const SENDING = "Este vídeo ya se está enviando a la red: espera a que termine
  * Programa una pieza aprobada. Queda en el calendario como "programada"; la
  * publicación real la hará el servidor cuando la cuenta esté conectada (Fase 6).
  */
-export async function schedulePublication(item: ContentItem, account: Account, when: Date): Promise<Publication> {
+export async function schedulePublication(item: ContentItem, account: Account, when: Date, mode: PublishMode = "auto"): Promise<Publication> {
   if (item.status !== "approved") throw new Error("Solo se pueden programar piezas aprobadas");
   if (Number.isNaN(when.getTime()) || when.getTime() < Date.now()) throw new Error("Elige una fecha y hora futuras");
   await assertFreeDay(account, when);
@@ -425,13 +437,13 @@ export async function schedulePublication(item: ContentItem, account: Account, w
   if (!approval || approval.decision !== "approved") throw new Error("Esta pieza no tiene una aprobación válida");
   const { data, error } = await db().from("publications").insert({
     account_id: item.accountId, content_item_id: item.id, approval_id: approval.id,
-    platform: account.platform, title: item.title, status: "scheduled", scheduled_at: when.toISOString(),
+    platform: account.platform, title: item.title, status: "scheduled", scheduled_at: when.toISOString(), publish_mode: mode,
   }).select().single();
   fail(error);
-  await audit("publication.schedule", data.id, item.accountId, { title: item.title, scheduled_at: data.scheduled_at });
+  await audit("publication.schedule", data.id, item.accountId, { title: item.title, scheduled_at: data.scheduled_at, mode });
   return {
     id: data.id, accountId: data.account_id, platform: data.platform, title: data.title, status: data.status,
-    scheduledAt: data.scheduled_at, publishedAt: data.published_at, contentItemId: data.content_item_id, approvalId: data.approval_id,
+    scheduledAt: data.scheduled_at, publishedAt: data.published_at, contentItemId: data.content_item_id, approvalId: data.approval_id, mode,
   };
 }
 
@@ -445,8 +457,10 @@ export async function linkPublication(item: ContentItem, account: Account, sched
   if (!isPlatformUrl(account.platform, link)) throw new Error(`Pega el enlace del vídeo en ${platformById(account.platform).name}`);
   let row: Row;
   if (scheduled) {
-    const { data, error } = await db().from("publications").update({ external_url: link }).eq("id", scheduled.id).select().single();
-    fail(error); row = data!;
+    const { data, error } = await db().from("publications").update({ external_url: link, status: "approved", error: null }).eq("id", scheduled.id).or("claimed_at.is.null,status.neq.scheduled").select();
+    fail(error);
+    if (!data?.length) throw new Error(SENDING);
+    row = data[0]; // fuera de la cola: el publicador ya no lo envía
   } else {
     const approval = await latestApproval(item.id);
     if (!approval || approval.decision !== "approved") throw new Error("Esta pieza no tiene una aprobación válida");
